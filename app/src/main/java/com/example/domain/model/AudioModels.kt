@@ -21,7 +21,7 @@ enum class BgmTrackId(val assetId: String) {
     HOME("bgm_home_bloom"),
     LEARNING("bgm_study_calm"),
     FLASHCARDS("bgm_study_calm"),
-    QUIZ("bgm_study_calm"),
+    QUIZ("bgm_quiz_groove"),
     PRONUNCIATION("bgm_study_calm"),
     SRS_REVIEW("bgm_study_calm"),
     SHOP("bgm_shop_bazaar"),

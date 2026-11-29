@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Tune
@@ -85,6 +86,7 @@ fun GameMenuScreen(
     onDismissLevelUp: () -> Unit,
     onOpenMissionsHub: () -> Unit = {},
     onMascotTap: () -> Unit = {},
+    onOpenSoundAcademy: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile = state.profile
@@ -584,12 +586,83 @@ fun GameMenuScreen(
                 }
             }
 
-            // 4. LEARNING MODES (2x2 Clay Grid + Custom Play)
+            // 4. LEARNING MODES (Sound Academy Recommended + 2x2 Clay Grid + Custom Play)
             Text(
                 text = s.get("menu_learning_modes"),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = c.textPrimary
             )
+
+            ClayElevatedCard(
+                onClick = onOpenSoundAcademy,
+                containerColor = c.successContainer.copy(alpha = if (c.isDark) 0.42f else 0.72f),
+                borderColor = c.success.copy(alpha = 0.75f),
+                cornerRadius = 22.dp,
+                contentPadding = PaddingValues(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("mode_sound_academy_card")
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = c.success,
+                        modifier = Modifier.size(50.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.School,
+                                contentDescription = s.get("mode_sound_academy"),
+                                tint = c.onSuccess,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = s.get("mode_sound_academy"),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = c.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = c.success,
+                                modifier = Modifier.testTag("sound_academy_recommended_badge")
+                            ) {
+                                Text(
+                                    text = s.get("sa_recommended_badge"),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = c.onSuccess,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = s.get("mode_sound_academy_sub"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.textSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(

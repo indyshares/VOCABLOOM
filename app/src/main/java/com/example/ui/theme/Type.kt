@@ -27,6 +27,13 @@ val JetBrainsMonoFontFamily = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.Medium)
 )
 
+val IpaFontFamily = FontFamily(
+    Font(R.font.dejavu_sans_ipa, FontWeight.Normal),
+    Font(R.font.dejavu_sans_ipa, FontWeight.Medium),
+    Font(R.font.dejavu_sans_ipa_bold, FontWeight.SemiBold),
+    Font(R.font.dejavu_sans_ipa_bold, FontWeight.Bold)
+)
+
 val AppTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FredokaFontFamily,

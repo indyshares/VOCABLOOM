@@ -173,6 +173,74 @@ class SourceGamePackageManager(
                 sourceGameDao.activateSourceModule(coreEntity, audioAssets, initHistory)
             }
         }
+
+        val existingSaCore = sourceGameDao.getPackage(SourceGameModuleId.SOUND_ACADEMY_CORE.id)
+        if (existingSaCore == null) {
+            val saManifest = bundled.firstOrNull { it.moduleId == SourceGameModuleId.SOUND_ACADEMY_CORE.id }
+            val saAssets = AudioLicensePolicyValidator.loadBundledAudioManifest(context)
+                .filter {
+                    it.policyStatus == AudioLicenseStatus.VERIFIED_PERMISSIVE &&
+                        it.filePath.startsWith("sound_academy/")
+                }
+                .map { a ->
+                    InstalledAssetEntity(
+                        assetId = a.assetId,
+                        moduleId = SourceGameModuleId.SOUND_ACADEMY_CORE.id,
+                        assetType = SourceAssetType.AUDIO.name,
+                        category = a.category,
+                        relativePath = "assets://source_game/${a.filePath}",
+                        fileHash = a.fileHash,
+                        licenseId = "${a.licenseName} ${a.licenseVersion}".trim(),
+                        sizeBytes = a.fileSizeBytes,
+                        isPresentOnDisk = true,
+                        isBundledFallback = true
+                    )
+                }
+            val nowMs = System.currentTimeMillis()
+            val saPkg = InstalledSourcePackageEntity(
+                moduleId = SourceGameModuleId.SOUND_ACADEMY_CORE.id,
+                version = saManifest?.version ?: "2.2.0",
+                previousVersion = null,
+                activeDirPath = "assets://source_game/sound_academy",
+                previousDirPath = null,
+                checksumSha256 = saManifest?.sha256?.ifBlank { "bundled-sound-academy-v2.2.0" }
+                    ?: "bundled-sound-academy-v2.2.0",
+                packageSizeBytes = saManifest?.packageSizeBytes ?: 295_000L,
+                installedAtMs = nowMs,
+                isOptional = false,
+                newAudioCount = saAssets.size,
+                updatedAudioCount = 0,
+                newAnimationCount = 0,
+                updatedAnimationCount = 0,
+                manifestJson = saManifest?.releaseNotes ?: "Sound Academy Core Curriculum & CC0 Phonetics Cues"
+            )
+            val saHistory = ContentUpdateHistoryEntity(
+                id = UUID.randomUUID().toString(),
+                targetType = "SOURCE_GAME",
+                packageId = SourceGameModuleId.SOUND_ACADEMY_CORE.id,
+                fromVersion = "0.0.0",
+                toVersion = saPkg.version,
+                newAudioCount = saAssets.size,
+                updatedAudioCount = 0,
+                newAnimationCount = 0,
+                updatedAnimationCount = 0,
+                releaseNotes = saPkg.manifestJson,
+                status = "INSTALLED",
+                timestampMs = nowMs
+            )
+            db.withTransaction {
+                sourceGameDao.activateSourceModule(saPkg, saAssets, saHistory)
+                db.soundAcademyDao().upsertContentVersion(
+                    com.example.data.local.SoundContentVersionEntity(
+                        packageId = SourceGameModuleId.SOUND_ACADEMY_CORE.id,
+                        version = saPkg.version,
+                        installedAtMs = nowMs,
+                        checksumSha256 = saPkg.checksumSha256,
+                        assetCount = saAssets.size
+                    )
+                )
+            }
+        }
     }
 
     suspend fun refreshRemoteCatalog() = withContext(Dispatchers.IO) {

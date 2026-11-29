@@ -85,7 +85,9 @@ fun AudioCreditsScreen(
                 meta.creator.contains(q, ignoreCase = true)
             val matchLic = when (licenseFilter) {
                 "CC0" -> meta.licenseName.contains("CC0", ignoreCase = true)
-                "CCBY" -> meta.licenseName.contains("CC BY", ignoreCase = true)
+                "CCBY" -> meta.licenseId.contains("CC-BY", ignoreCase = true) ||
+                    meta.licenseName.contains("CC BY", ignoreCase = true) ||
+                    meta.licenseName.contains("By Attribution", ignoreCase = true)
                 else -> true
             }
             matchQuery && matchLic

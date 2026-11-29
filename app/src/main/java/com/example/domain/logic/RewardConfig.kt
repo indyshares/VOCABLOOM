@@ -36,6 +36,16 @@ object RewardConfig {
     const val XP_PRONUNCIATION = 12
     const val COIN_PRONUNCIATION = 3
 
+    // Sound Academy configurable rewards
+    const val XP_SOUND_EXERCISE_PASS = 10
+    const val COIN_SOUND_EXERCISE_PASS = 2
+    const val XP_SOUND_LESSON_COMPLETE = 20
+    const val COIN_SOUND_LESSON_COMPLETE = 5
+    const val XP_SOUND_MODULE_COMPLETE = 50
+    const val COIN_SOUND_MODULE_COMPLETE = 15
+    const val XP_SOUND_FINAL_ASSESSMENT = 100
+    const val COIN_SOUND_FINAL_ASSESSMENT = 30
+
     // Minimum repeat window before re-awarding full reward on the exact same item
     const val SAME_WORD_COOLDOWN_MS = 5 * 60 * 1000L
 

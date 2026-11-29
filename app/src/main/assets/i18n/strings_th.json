@@ -452,6 +452,29 @@
   "settings_channel_ambient": "เสียงบรรยากาศการเรียน",
   "settings_ambient_soundscape_label": "เสียงบรรยากาศที่เลือก",
   "settings_mobile_data_updates": "อนุญาตอัปเดตผ่านอินเทอร์เน็ตมือถือ",
-  "settings_source_storage_usage": "แพ็กเกจเกม เสียง และคอสเมติก: {sourceKb} KB"
+  "settings_source_storage_usage": "แพ็กเกจเกม เสียง และคอสเมติก: {sourceKb} KB",
+
+  "mode_sound_academy": "Sound Academy",
+  "mode_sound_academy_sub": "ปูพื้นฐานสัทศาสตร์ สัทอักษร IPA 44 เสียง การเน้นเสียง จังหวะ และทำนอง",
+  "sa_recommended_badge": "แนะนำ",
+  "sa_hub_title": "Sound Academy",
+  "sa_progress_summary": "เรียนจบแล้ว {done}/{total} บทเรียน • {mods}/10 โมดูล",
+  "sa_tab_course": "10 โมดูล",
+  "sa_tab_ipa_chart": "ผัง IPA",
+  "sa_tab_minimal_pairs": "คู่เสียงต่าง",
+  "sa_offline_packs_title": "แพ็กเสียงสตูดิโอออฟไลน์ (เสริม)",
+  "sa_offline_packs_sub": "เสียงฝึกสัทศาสตร์ CC0 ใช้งานออฟไลน์ได้ทันที หรือโหลดแพ็กเสริม UK/US ได้ที่หน้าอัปเดต",
+  "sa_open_updates_cta": "อัปเดต",
+  "sa_start_lesson_cta": "เริ่มบทเรียน",
+  "sa_replay_lesson_cta": "ทบทวนอีกครั้ง",
+  "sa_next_step_cta": "ขั้นตอนถัดไป",
+  "sa_review_summary_title": "สรุปผลการเรียนบทนี้",
+  "sa_complete_lesson_cta": "จบบทเรียนและรับรางวัล XP",
+  "sa_lesson_complete_title": "เรียนจบบทเรียนแล้ว!",
+  "sa_module_complete_title": "พิชิตโมดูลสำเร็จ!",
+  "sa_cert_title": "เกียรติบัตรผู้เชี่ยวชาญ Sound Academy",
+  "sa_cert_body": "ยินดีด้วย! คุณผ่านแบบทดสอบวัดระดับสัทศาสตร์และการออกเสียงครบทั้งพยัญชนะ สระ คู่เสียง การเน้นพยางค์ จังหวะ ทำนอง และ Connected Speech แล้ว",
+  "sa_replay_no_duplicate_xp": "บันทึกการทบทวนแล้ว (รางวัล XP ประจำบทนี้รับครบตั้งแต่ครั้งแรกแล้ว)",
+  "sa_done_cta": "เสร็จสิ้น"
 }
 

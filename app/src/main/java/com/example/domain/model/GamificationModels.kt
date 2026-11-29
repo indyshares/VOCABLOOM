@@ -66,7 +66,11 @@ enum class ProgressEventType(val baseXp: Int) {
     QUIZ_COMPLETE(25),
     PRONUNCIATION_PRACTICE(12),
     QUEST_CLAIM(40),
-    DAILY_REWARD(25)
+    DAILY_REWARD(25),
+    SOUND_ACADEMY_EXERCISE(10),
+    SOUND_ACADEMY_LESSON(20),
+    SOUND_ACADEMY_MODULE(50),
+    SOUND_ACADEMY_MASTERY(100)
 }
 
 data class ProgressEvent(
@@ -109,7 +113,8 @@ enum class AchievementCategory(val labelEn: String, val labelTh: String) {
     CEFR("CEFR Realms", "ระดับ CEFR"),
     GRAMMAR("Part of Speech", "ชนิดของคำ"),
     COLLECTION("Collection", "สะสมคำโปรด"),
-    LEVEL_COINS("Level & Coins", "เลเวลและเหรียญ")
+    LEVEL_COINS("Level & Coins", "เลเวลและเหรียญ"),
+    SOUND_ACADEMY("Sound Academy", "Sound Academy สัทศาสตร์")
 }
 
 enum class AchievementTier(val level: Int, val labelEn: String, val labelTh: String) {

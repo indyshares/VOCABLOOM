@@ -24,6 +24,7 @@ import com.example.data.local.ReviewStateEntity
 import com.example.data.local.SettingsDataStore
 import com.example.data.local.StarterVocabularyData
 import com.example.data.local.UnlockedAchievementEntity
+import com.example.data.local.UserSoundProgressEntity
 import com.example.data.local.ContentUpdateHistoryEntity
 import com.example.data.local.PlayerMissionHistoryEntity
 import com.example.data.local.VocabularyDao
@@ -494,6 +495,8 @@ class GamificationRepositoryImpl(
 
         val allEvents = progressDao.getAllProgressEventsOnce()
         val allQuests = progressDao.getAllQuestsOnce()
+        val soundProgress = db.soundAcademyDao().getAllLessonProgressOnce()
+        val passedSoundExercises = db.soundAcademyDao().countPassedDistinctExercisesOnce()
         val metrics = computeAchievementMetrics(
             profile = profile,
             entries = entries,
@@ -501,7 +504,9 @@ class GamificationRepositoryImpl(
             customDecksCount = collections.size,
             activities = activities,
             allEvents = allEvents,
-            claimedQuestsCount = allQuests.count { it.isClaimed }
+            claimedQuestsCount = allQuests.count { it.isClaimed },
+            soundProgress = soundProgress,
+            passedSoundExercises = passedSoundExercises
         )
         val map = unlocked.associate { it.achievementId to it.unlockedAtMs }
         GamificationEngine.buildAchievementsList(map, metrics)
@@ -700,6 +705,89 @@ class GamificationRepositoryImpl(
         )
     }
 
+    override suspend fun recordSoundAcademyMilestone(
+        eventId: String,
+        eventType: ProgressEventType,
+        sourceId: String,
+        xpDelta: Int,
+        coinDelta: Int,
+        reason: String
+    ): Boolean {
+        var shouldAward = false
+        db.withTransaction {
+            val alreadyExists = db.economyAndCosmeticDao().hasLedgerEvent(eventId)
+            if (!alreadyExists) {
+                rewardValidator.recordBonusOrSpendEvent(
+                    eventId = eventId,
+                    eventType = eventType.name,
+                    activityType = "SOUND_ACADEMY",
+                    sourceId = sourceId,
+                    xpDelta = xpDelta,
+                    coinDelta = coinDelta,
+                    reason = reason
+                )
+                shouldAward = true
+            }
+        }
+        if (shouldAward) {
+            awardProgress(
+                eventType = eventType,
+                xpDelta = xpDelta,
+                coinsDelta = coinDelta,
+                wordEntryId = null,
+                activityMetricKey = "SOUND_ACADEMY",
+                reviewedDelta = if (eventType == ProgressEventType.SOUND_ACADEMY_LESSON) 1 else 0
+            )
+        } else {
+            evaluateSoundAcademyAchievementsOnly()
+        }
+        return shouldAward
+    }
+
+    private suspend fun evaluateSoundAcademyAchievementsOnly() {
+        val now = System.currentTimeMillis()
+        db.withTransaction {
+            val profileEntity = progressDao.getProfileOnce() ?: return@withTransaction
+            val alreadyUnlocked = progressDao.getUnlockedAchievementsOnce().map { it.achievementId }.toSet()
+            val allEntries = vocabularyDao.getAllActiveWordEntriesOnce()
+            val favCount = collectionDao.getFavoritesOnce().size
+            val decksCount = collectionDao.getCollectionsOnce().size
+            val allActivities = progressDao.getAllDailyActivityOnce()
+            val allEvents = progressDao.getAllProgressEventsOnce()
+            val claimedCount = progressDao.getAllQuestsOnce().count { it.isClaimed }
+            val soundProgress = db.soundAcademyDao().getAllLessonProgressOnce()
+            val passedSoundExercises = db.soundAcademyDao().countPassedDistinctExercisesOnce()
+            val domainProfile = PlayerProfile(
+                id = profileEntity.id,
+                displayName = profileEntity.displayName,
+                createdAtMs = profileEntity.createdAtMs,
+                totalXp = profileEntity.totalXp,
+                level = profileEntity.level,
+                currentStreak = profileEntity.currentStreak,
+                longestStreak = profileEntity.longestStreak,
+                lastActiveDate = profileEntity.lastActiveDate,
+                dailyGoalCards = profileEntity.dailyGoalCards,
+                coins = profileEntity.coins,
+                lastDailyRewardDate = profileEntity.lastDailyRewardDate
+            )
+            val metrics = computeAchievementMetrics(
+                profile = domainProfile,
+                entries = allEntries,
+                favoritesCount = favCount,
+                customDecksCount = decksCount,
+                activities = allActivities,
+                allEvents = allEvents,
+                claimedQuestsCount = claimedCount,
+                soundProgress = soundProgress,
+                passedSoundExercises = passedSoundExercises
+            )
+            val newIds = GamificationEngine.evaluateNewAchievementUnlocks(alreadyUnlocked, metrics)
+            if (newIds.isNotEmpty()) {
+                progressDao.unlockAchievements(newIds.map { UnlockedAchievementEntity(it, now) })
+            }
+        }
+    }
+
     override suspend fun claimQuestReward(questId: String): Pair<Int, Int> {
         var claimedXp = 0
         var claimedCoins = 0
@@ -788,7 +876,9 @@ class GamificationRepositoryImpl(
         customDecksCount: Int,
         activities: List<DailyActivityEntity>,
         allEvents: List<ProgressEventEntity>,
-        claimedQuestsCount: Int
+        claimedQuestsCount: Int,
+        soundProgress: List<UserSoundProgressEntity> = emptyList(),
+        passedSoundExercises: Int = 0
     ): GamificationEngine.AchievementMetrics {
         val learnedEntries = entries.filter { it.reviewState != null }
         val totalReviews = entries.sumOf { (it.reviewState?.repetitions ?: 0) + (it.reviewState?.lapses ?: 0) }
@@ -821,6 +911,12 @@ class GamificationRepositoryImpl(
         val pronPracticed = allEvents.count { it.eventType == ProgressEventType.PRONUNCIATION_PRACTICE.name }
         val pickedCards = allEvents.count { it.eventType == ProgressEventType.FLASHCARD_PICK_LEARN.name }
 
+        val completedSoundLessons = soundProgress.filter { it.isCompleted }
+        val completedSoundModules = completedSoundLessons
+            .groupBy { it.moduleId }
+            .filterValues { list -> list.size >= 2 }
+            .keys
+
         return GamificationEngine.AchievementMetrics(
             learnedWordsCount = learnedEntries.size,
             totalReviewsCompleted = totalReviews,
@@ -842,7 +938,11 @@ class GamificationRepositoryImpl(
             pickedCardsCount = pickedCards,
             cefrLearnedCounts = cefrCounts,
             wordbookLearnedCounts = wordbookCounts,
-            posLearnedCounts = posCounts
+            posLearnedCounts = posCounts,
+            saCompletedLessonsCount = completedSoundLessons.size,
+            saCompletedModulesCount = completedSoundModules.size,
+            saPassedExercisesCount = passedSoundExercises,
+            saModulesCompletedIds = completedSoundModules
         )
     }
 
@@ -945,6 +1045,8 @@ class GamificationRepositoryImpl(
             val allActivities = progressDao.getAllDailyActivityOnce()
             val allEvents = progressDao.getAllProgressEventsOnce()
             val claimedCount = progressDao.getAllQuestsOnce().count { it.isClaimed }
+            val soundProgress = db.soundAcademyDao().getAllLessonProgressOnce()
+            val passedSoundExercises = db.soundAcademyDao().countPassedDistinctExercisesOnce()
 
             val domainProfile = PlayerProfile(
                 id = updatedProfileEntity.id,
@@ -967,7 +1069,9 @@ class GamificationRepositoryImpl(
                 customDecksCount = decksCount,
                 activities = allActivities,
                 allEvents = allEvents,
-                claimedQuestsCount = claimedCount
+                claimedQuestsCount = claimedCount,
+                soundProgress = soundProgress,
+                passedSoundExercises = passedSoundExercises
             )
             val newIds = GamificationEngine.evaluateNewAchievementUnlocks(alreadyUnlocked, metrics)
             if (newIds.isNotEmpty()) {

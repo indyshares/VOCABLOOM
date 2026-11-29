@@ -111,7 +111,7 @@ object DailyMissionGenerator {
         val tpl = allTemplates.firstOrNull { it.templateId == questId }
         if (tpl != null) {
             return tpl.activityMetricKey == activityMetricKey ||
-                (tpl.activityMetricKey == "ANY_STUDY" && activityMetricKey in setOf("PICK_CARDS", "SRS_REVIEW", "QUIZ_ANSWER", "PRONUNCIATION"))
+                (tpl.activityMetricKey == "ANY_STUDY" && activityMetricKey in setOf("PICK_CARDS", "SRS_REVIEW", "QUIZ_ANSWER", "PRONUNCIATION", "SOUND_ACADEMY"))
         }
         // Fallback compatibility with legacy quest IDs
         return when (questId) {

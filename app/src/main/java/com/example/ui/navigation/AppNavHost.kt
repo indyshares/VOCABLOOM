@@ -73,6 +73,9 @@ import com.example.ui.screens.PronunciationScreen
 import com.example.ui.screens.QuizScreen
 import com.example.ui.screens.ReviewScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SoundAcademyHubScreen
+import com.example.ui.screens.SoundLessonScreen
+import com.example.ui.screens.SoundModuleDetailScreen
 import com.example.ui.screens.UpdatesScreen
 import com.example.ui.screens.WelcomeScreen
 import com.example.ui.theme.ClayTheme
@@ -85,6 +88,7 @@ import com.example.ui.viewmodel.ProgressViewModel
 import com.example.ui.viewmodel.PronunciationViewModel
 import com.example.ui.viewmodel.QuizViewModel
 import com.example.ui.viewmodel.ReviewViewModel
+import com.example.ui.viewmodel.SoundAcademyViewModel
 import com.example.ui.viewmodel.UpdatesAndSettingsViewModel
 
 object AppRoutes {
@@ -106,6 +110,9 @@ object AppRoutes {
     const val AUDIO_CREDITS = "audio_credits"
     const val ASSET_MANAGER = "asset_manager"
     const val UPDATE_HISTORY = "content_update_history"
+    const val SOUND_ACADEMY = "sound_academy"
+    const val SOUND_ACADEMY_MODULE = "sound_academy_module"
+    const val SOUND_ACADEMY_LESSON = "sound_academy_lesson"
 }
 
 private data class TopLevelTab(
@@ -168,16 +175,23 @@ fun EnglishFlashcardApp(
 
         LaunchedEffect(currentRoute) {
             val routeBase = currentRoute.substringBefore("?")
-            val track = when (routeBase) {
-                AppRoutes.FLASHCARDS -> BgmTrackId.FLASHCARDS
-                AppRoutes.QUIZ -> BgmTrackId.QUIZ
-                AppRoutes.PRONUNCIATION -> BgmTrackId.PRONUNCIATION
-                AppRoutes.REVIEW -> BgmTrackId.SRS_REVIEW
-                AppRoutes.CUSTOM_PLAY, AppRoutes.COLLECTION -> BgmTrackId.LEARNING
-                AppRoutes.SHOP, AppRoutes.WARDROBE -> BgmTrackId.SHOP
-                AppRoutes.MISSIONS_LEDGER -> BgmTrackId.MISSIONS
-                AppRoutes.PROGRESS, AppRoutes.LEVELS -> BgmTrackId.ACHIEVEMENTS
-                AppRoutes.PROFILE, AppRoutes.AUDIO_CREDITS, AppRoutes.ASSET_MANAGER, AppRoutes.UPDATE_HISTORY -> BgmTrackId.PROFILE
+            val track = when {
+                routeBase == AppRoutes.FLASHCARDS -> BgmTrackId.FLASHCARDS
+                routeBase == AppRoutes.QUIZ -> BgmTrackId.QUIZ
+                routeBase == AppRoutes.PRONUNCIATION -> BgmTrackId.PRONUNCIATION
+                routeBase == AppRoutes.REVIEW -> BgmTrackId.SRS_REVIEW
+                routeBase == AppRoutes.CUSTOM_PLAY ||
+                    routeBase == AppRoutes.COLLECTION ||
+                    routeBase == AppRoutes.SOUND_ACADEMY ||
+                    routeBase.startsWith(AppRoutes.SOUND_ACADEMY_MODULE) ||
+                    routeBase.startsWith(AppRoutes.SOUND_ACADEMY_LESSON) -> BgmTrackId.LEARNING
+                routeBase == AppRoutes.SHOP || routeBase == AppRoutes.WARDROBE -> BgmTrackId.SHOP
+                routeBase == AppRoutes.MISSIONS_LEDGER -> BgmTrackId.MISSIONS
+                routeBase == AppRoutes.PROGRESS || routeBase == AppRoutes.LEVELS -> BgmTrackId.ACHIEVEMENTS
+                routeBase == AppRoutes.PROFILE ||
+                    routeBase == AppRoutes.AUDIO_CREDITS ||
+                    routeBase == AppRoutes.ASSET_MANAGER ||
+                    routeBase == AppRoutes.UPDATE_HISTORY -> BgmTrackId.PROFILE
                 else -> BgmTrackId.HOME
             }
             container.gameAudioManager.setScreenBgm(track)
@@ -327,7 +341,8 @@ fun EnglishFlashcardApp(
                                 onDismissRewardPopup = { mainViewModel.dismissRewardPopup() },
                                 onDismissLevelUp = { mainViewModel.dismissLevelUp() },
                                 onOpenMissionsHub = { navController.navigate(AppRoutes.MISSIONS_LEDGER) },
-                                onMascotTap = { mainViewModel.playMascotTapReaction() }
+                                onMascotTap = { mainViewModel.playMascotTapReaction() },
+                                onOpenSoundAcademy = { navController.navigate(AppRoutes.SOUND_ACADEMY) }
                             )
                         }
 
@@ -537,6 +552,58 @@ fun EnglishFlashcardApp(
                                 },
                                 equippedCosmetics = homeState.equippedCosmetics,
                                 motionQuality = homeState.settings.motionQuality
+                            )
+                        }
+
+                        composable(AppRoutes.SOUND_ACADEMY) {
+                            val vm: SoundAcademyViewModel = viewModel(
+                                factory = SoundAcademyViewModel.Factory(container)
+                            )
+                            SoundAcademyHubScreen(
+                                viewModel = vm,
+                                onOpenModule = { moduleId ->
+                                    navController.navigate("${AppRoutes.SOUND_ACADEMY_MODULE}/$moduleId")
+                                },
+                                onOpenUpdates = { navController.navigate(AppRoutes.UPDATES) },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+
+                        composable(
+                            route = "${AppRoutes.SOUND_ACADEMY_MODULE}/{moduleId}",
+                            arguments = listOf(navArgument("moduleId") { type = NavType.StringType })
+                        ) { backStack ->
+                            val moduleId = backStack.arguments?.getString("moduleId").orEmpty()
+                            val vm: SoundAcademyViewModel = viewModel(
+                                factory = SoundAcademyViewModel.Factory(container)
+                            )
+                            SoundModuleDetailScreen(
+                                moduleId = moduleId,
+                                viewModel = vm,
+                                onOpenLesson = { modId, lessonId ->
+                                    navController.navigate("${AppRoutes.SOUND_ACADEMY_LESSON}/$modId/$lessonId")
+                                },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+
+                        composable(
+                            route = "${AppRoutes.SOUND_ACADEMY_LESSON}/{moduleId}/{lessonId}",
+                            arguments = listOf(
+                                navArgument("moduleId") { type = NavType.StringType },
+                                navArgument("lessonId") { type = NavType.StringType }
+                            )
+                        ) { backStack ->
+                            val moduleId = backStack.arguments?.getString("moduleId").orEmpty()
+                            val lessonId = backStack.arguments?.getString("lessonId").orEmpty()
+                            val vm: SoundAcademyViewModel = viewModel(
+                                factory = SoundAcademyViewModel.Factory(container)
+                            )
+                            SoundLessonScreen(
+                                moduleId = moduleId,
+                                lessonId = lessonId,
+                                viewModel = vm,
+                                onBack = { navController.popBackStack() }
                             )
                         }
                     }

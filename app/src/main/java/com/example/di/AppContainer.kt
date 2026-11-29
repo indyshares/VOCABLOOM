@@ -5,7 +5,9 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.room.Room
 import com.example.data.audio.GameAudioManager
+import com.example.data.audio.LocalAudioPracticeRecorder
 import com.example.data.audio.PronunciationPlayer
+import com.example.data.audio.SoundAcademyAudioPlayer
 import com.example.data.local.AppDatabase
 import com.example.data.local.SettingsDataStore
 import com.example.data.mascot.CharacterAssetCache
@@ -18,6 +20,7 @@ import com.example.data.repository.EconomyAndCosmeticRepository
 import com.example.data.repository.GamificationRepositoryImpl
 import com.example.data.repository.ReviewRepositoryImpl
 import com.example.data.repository.SettingsRepositoryImpl
+import com.example.data.repository.SoundAcademyRepository
 import com.example.data.repository.SourceGamePackageManager
 import com.example.data.repository.VocabularyRepositoryImpl
 import com.example.data.speech.OpenSourceSpeechRecognizer
@@ -40,7 +43,12 @@ class AppContainer(context: Context) {
             AppDatabase::class.java,
             "english_flashcard.db"
         )
-            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
+            .addMigrations(
+                AppDatabase.MIGRATION_1_2,
+                AppDatabase.MIGRATION_2_3,
+                AppDatabase.MIGRATION_3_4,
+                AppDatabase.MIGRATION_4_5
+            )
             .build()
     }
 
@@ -48,6 +56,12 @@ class AppContainer(context: Context) {
     val supabaseContentService: SupabaseContentService by lazy { SupabaseContentService() }
     val gameAudioManager: GameAudioManager by lazy { GameAudioManager(appContext, settingsDataStore) }
     val pronunciationPlayer: PronunciationPlayer by lazy { PronunciationPlayer(appContext, gameAudioManager) }
+    val soundAcademyAudioPlayer: SoundAcademyAudioPlayer by lazy {
+        SoundAcademyAudioPlayer(appContext, gameAudioManager, pronunciationPlayer)
+    }
+    val localAudioPracticeRecorder: LocalAudioPracticeRecorder by lazy {
+        LocalAudioPracticeRecorder(appContext, gameAudioManager)
+    }
     val speechRecognizer: OpenSourceSpeechRecognizer by lazy { OpenSourceSpeechRecognizer(appContext, gameAudioManager) }
     val characterAssetCache: CharacterAssetCache by lazy { CharacterAssetCache.getInstance(appContext) }
     val characterAssetRepository: CharacterAssetRepository by lazy { CharacterAssetRepository(appContext, characterAssetCache) }
@@ -72,6 +86,15 @@ class AppContainer(context: Context) {
     }
 
     val gamificationRepository: GamificationRepository get() = gamificationRepoImpl
+
+    val soundAcademyRepository: SoundAcademyRepository by lazy {
+        SoundAcademyRepository(
+            context = appContext,
+            db = database,
+            soundAcademyDao = database.soundAcademyDao(),
+            gamificationRepository = gamificationRepoImpl
+        )
+    }
 
     val economyAndCosmeticRepository: EconomyAndCosmeticRepository by lazy {
         EconomyAndCosmeticRepository(

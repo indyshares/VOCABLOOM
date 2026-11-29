@@ -286,7 +286,11 @@ object GamificationEngine {
         val pickedCardsCount: Int = 0,
         val cefrLearnedCounts: Map<String, Int> = emptyMap(),
         val wordbookLearnedCounts: Map<String, Int> = emptyMap(),
-        val posLearnedCounts: Map<PartOfSpeech, Int> = emptyMap()
+        val posLearnedCounts: Map<PartOfSpeech, Int> = emptyMap(),
+        val saCompletedLessonsCount: Int = 0,
+        val saCompletedModulesCount: Int = 0,
+        val saPassedExercisesCount: Int = 0,
+        val saModulesCompletedIds: Set<String> = emptySet()
     )
 
     data class AchievementSpec(
@@ -805,6 +809,9 @@ object GamificationEngine {
                 progressSelector = { it.questsClaimedCount }
             )
         }
+
+        list += SoundAcademyAchievements.buildSpecs(seedCounter)
+        seedCounter += 11
 
         return list
     }

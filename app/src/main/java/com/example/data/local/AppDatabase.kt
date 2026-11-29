@@ -30,9 +30,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         EquippedCosmeticEntity::class,
         ClaimedLevelRewardEntity::class,
         ActivityRewardTrackerEntity::class,
-        PlayerMissionHistoryEntity::class
+        PlayerMissionHistoryEntity::class,
+        UserSoundProgressEntity::class,
+        UserSoundAttemptEntity::class,
+        UserSoundAchievementEntity::class,
+        SoundContentVersionEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -43,6 +47,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun datasetDao(): DatasetDao
     abstract fun sourceGameDao(): SourceGameDao
     abstract fun economyAndCosmeticDao(): EconomyAndCosmeticDao
+    abstract fun soundAcademyDao(): SoundAcademyDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -229,6 +234,68 @@ abstract class AppDatabase : RoomDatabase() {
                     """.trimIndent()
                 )
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_player_mission_history_cycleDate` ON `player_mission_history` (`cycleDate`)")
+            }
+        }
+
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `user_sound_progress` (
+                        `lessonId` TEXT NOT NULL,
+                        `moduleId` TEXT NOT NULL,
+                        `isCompleted` INTEGER NOT NULL,
+                        `bestScorePercent` INTEGER NOT NULL,
+                        `xpClaimed` INTEGER NOT NULL,
+                        `lastStepIndex` INTEGER NOT NULL,
+                        `attemptsCount` INTEGER NOT NULL,
+                        `completedAtMs` INTEGER,
+                        PRIMARY KEY(`lessonId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_user_sound_progress_moduleId` ON `user_sound_progress` (`moduleId`)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `user_sound_attempts` (
+                        `attemptId` TEXT NOT NULL,
+                        `exerciseId` TEXT NOT NULL,
+                        `lessonId` TEXT NOT NULL,
+                        `exerciseType` TEXT NOT NULL,
+                        `isCorrect` INTEGER NOT NULL,
+                        `selectedJson` TEXT NOT NULL,
+                        `createdAtMs` INTEGER NOT NULL,
+                        PRIMARY KEY(`attemptId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_user_sound_attempts_lessonId` ON `user_sound_attempts` (`lessonId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_user_sound_attempts_exerciseId` ON `user_sound_attempts` (`exerciseId`)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `user_sound_achievements` (
+                        `achievementId` TEXT NOT NULL,
+                        `unlockedAtMs` INTEGER NOT NULL,
+                        `xpRewarded` INTEGER NOT NULL,
+                        PRIMARY KEY(`achievementId`)
+                    )
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `sound_content_version` (
+                        `packageId` TEXT NOT NULL,
+                        `version` TEXT NOT NULL,
+                        `installedAtMs` INTEGER NOT NULL,
+                        `checksumSha256` TEXT NOT NULL,
+                        `assetCount` INTEGER NOT NULL,
+                        PRIMARY KEY(`packageId`)
+                    )
+                    """.trimIndent()
+                )
             }
         }
     }

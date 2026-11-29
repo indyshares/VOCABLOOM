@@ -238,6 +238,7 @@ private fun emblemPaletteFor(
         AchievementCategory.GRAMMAR -> Color(0xFF6366F1)
         AchievementCategory.COLLECTION -> c.error
         AchievementCategory.LEVEL_COINS -> c.emblemGold
+        AchievementCategory.SOUND_ACADEMY -> c.success
     }
     val tierRim = when (tier) {
         AchievementTier.BRONZE -> c.emblemBronze

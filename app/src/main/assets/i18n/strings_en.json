@@ -452,6 +452,29 @@
   "settings_channel_ambient": "Ambient Soundscape",
   "settings_ambient_soundscape_label": "Active Ambient Environment",
   "settings_mobile_data_updates": "Allow mobile data updates",
-  "settings_source_storage_usage": "Source Game Content Packages: {sourceKb} KB"
+  "settings_source_storage_usage": "Source Game Content Packages: {sourceKb} KB",
+
+  "mode_sound_academy": "Sound Academy",
+  "mode_sound_academy_sub": "English phonetics, IPA symbols, 44 sounds, stress, rhythm & intonation",
+  "sa_recommended_badge": "Recommended",
+  "sa_hub_title": "Sound Academy",
+  "sa_progress_summary": "{done}/{total} lessons completed • {mods}/10 modules",
+  "sa_tab_course": "10 Modules",
+  "sa_tab_ipa_chart": "IPA Chart",
+  "sa_tab_minimal_pairs": "Minimal Pairs",
+  "sa_offline_packs_title": "Optional Studio Audio Packs",
+  "sa_offline_packs_sub": "Bundled CC0 cues work offline; optional UK & US packs live in Content Updates.",
+  "sa_open_updates_cta": "Updates",
+  "sa_start_lesson_cta": "Start Lesson",
+  "sa_replay_lesson_cta": "Review Again",
+  "sa_next_step_cta": "Next Step",
+  "sa_review_summary_title": "Lesson Summary",
+  "sa_complete_lesson_cta": "Complete Lesson & Claim XP",
+  "sa_lesson_complete_title": "Lesson Completed!",
+  "sa_module_complete_title": "Module Completed!",
+  "sa_cert_title": "Sound Academy Mastery Certificate",
+  "sa_cert_body": "Congratulations! You completed the final Pronunciation Mastery assessment across consonants, vowels, stress, rhythm, intonation, and connected speech.",
+  "sa_replay_no_duplicate_xp": "Lesson reviewed! First-completion XP was already claimed.",
+  "sa_done_cta": "Done"
 }
 

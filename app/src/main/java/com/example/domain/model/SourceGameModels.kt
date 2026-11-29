@@ -9,7 +9,11 @@ enum class SourceGameModuleId(
     CORE("source_game_core", "ชุดหลักเกมและเสียง CC0", "Source Game Core & Audio", false),
     COSMETICS("source_game_cosmetics", "ชุดคอสเมติกและเอฟเฟกต์", "Cosmetics & Animations Pack", true),
     AUDIO("source_game_audio", "ชุดเสียงเสริมและซาวด์แพ็ก", "Extended Sound Packs", true),
-    SCENES("source_game_scenes", "ชุดฉากการเรียนรู้และพื้นหลัง", "Learning Scenes & Parallax", true);
+    SCENES("source_game_scenes", "ชุดฉากการเรียนรู้และพื้นหลัง", "Learning Scenes & Parallax", true),
+    SOUND_ACADEMY_CORE("sound_academy_core", "Sound Academy หลักสูตรสัทศาสตร์ (Core)", "Sound Academy Core Course", false),
+    SOUND_ACADEMY_UK_AUDIO("sound_academy_uk_audio", "ชุดเสียงอังกฤษ (SSBE / RP)", "Sound Academy British (SSBE/RP) Audio", true),
+    SOUND_ACADEMY_US_AUDIO("sound_academy_us_audio", "ชุดเสียงอเมริกัน (General American)", "Sound Academy American (GA) Audio", true),
+    SOUND_ACADEMY_ILLUSTRATIONS("sound_academy_illustrations", "ชุดภาพประกอบการออกเสียง", "Sound Academy Illustrations", true);
 
     companion object {
         fun fromId(raw: String): SourceGameModuleId? = entries.firstOrNull { it.id == raw }

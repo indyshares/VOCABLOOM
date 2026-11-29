@@ -51,6 +51,14 @@ interface GamificationRepository {
     suspend fun recordQuizAnswer(wordEntryId: String, isCorrect: Boolean)
     suspend fun recordQuizSessionComplete(correctCount: Int, totalCount: Int, durationMs: Long)
     suspend fun recordPronunciationPractice(wordEntryId: String)
+    suspend fun recordSoundAcademyMilestone(
+        eventId: String,
+        eventType: com.example.domain.model.ProgressEventType,
+        sourceId: String,
+        xpDelta: Int,
+        coinDelta: Int,
+        reason: String
+    ): Boolean
     suspend fun claimQuestReward(questId: String): Pair<Int, Int> // (xp, coins)
     suspend fun claimDailyReward(): Pair<Int, Int> // (xp, coins)
 }
