@@ -1,0 +1,180 @@
+package com.example.ui.theme
+
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+
+@Immutable
+data class ClayColors(
+    val isDark: Boolean,
+    val background: Color,
+    val surface: Color,
+    val surfaceSecondary: Color,
+    val surfaceElevated: Color,
+    val primary: Color,
+    val primaryPressed: Color,
+    val onPrimary: Color,
+    val primaryContainer: Color,
+    val onPrimaryContainer: Color,
+    val secondary: Color,
+    val secondaryPressed: Color,
+    val onSecondary: Color,
+    val secondaryContainer: Color,
+    val onSecondaryContainer: Color,
+    val success: Color,
+    val successPressed: Color,
+    val onSuccess: Color,
+    val successContainer: Color,
+    val onSuccessContainer: Color,
+    val warning: Color,
+    val onWarning: Color,
+    val warningContainer: Color,
+    val onWarningContainer: Color,
+    val error: Color,
+    val errorPressed: Color,
+    val onError: Color,
+    val errorContainer: Color,
+    val onErrorContainer: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val border: Color,
+    val surfaceLip: Color,
+    val highlightBevel: Color,
+    val ambientShadow: Color,
+    val emblemGold: Color,
+    val emblemBronze: Color,
+    val emblemSilver: Color,
+    val emblemSapphire: Color,
+    val emblemMythic: Color
+)
+
+val LightClayColors = ClayColors(
+    isDark = false,
+    background = ClayLightBackground,
+    surface = ClayLightSurface,
+    surfaceSecondary = ClayLightSurfaceSecondary,
+    surfaceElevated = ClayLightSurfaceElevated,
+    primary = ClayLightPrimary,
+    primaryPressed = ClayLightPrimaryPressed,
+    onPrimary = Color.White,
+    primaryContainer = ClayLightPrimaryContainer,
+    onPrimaryContainer = ClayLightOnPrimaryContainer,
+    secondary = ClayLightSecondary,
+    secondaryPressed = ClayLightSecondaryPressed,
+    onSecondary = Color.White,
+    secondaryContainer = ClayLightSecondaryContainer,
+    onSecondaryContainer = ClayLightOnSecondaryContainer,
+    success = ClayLightSuccess,
+    successPressed = ClayLightSuccessPressed,
+    onSuccess = Color.White,
+    successContainer = ClayLightSuccessContainer,
+    onSuccessContainer = ClayLightOnSuccessContainer,
+    warning = ClayLightWarning,
+    onWarning = ClayLightTextPrimary,
+    warningContainer = ClayLightWarningContainer,
+    onWarningContainer = ClayLightOnWarningContainer,
+    error = ClayLightError,
+    errorPressed = ClayLightErrorPressed,
+    onError = Color.White,
+    errorContainer = ClayLightErrorContainer,
+    onErrorContainer = ClayLightOnErrorContainer,
+    textPrimary = ClayLightTextPrimary,
+    textSecondary = ClayLightTextSecondary,
+    border = ClayLightBorder,
+    surfaceLip = ClayLightSurfaceLip,
+    highlightBevel = ClayLightHighlightBevel,
+    ambientShadow = ClayLightAmbientShadow,
+    emblemGold = Color(0xFFE0A42B),
+    emblemBronze = Color(0xFFB86B24),
+    emblemSilver = Color(0xFF94A3B8),
+    emblemSapphire = Color(0xFF3B82F6),
+    emblemMythic = Color(0xFFD946EF)
+)
+
+val DarkClayColors = ClayColors(
+    isDark = true,
+    background = ClayDarkBackground,
+    surface = ClayDarkSurface,
+    surfaceSecondary = ClayDarkSurfaceSecondary,
+    surfaceElevated = ClayDarkSurfaceElevated,
+    primary = ClayDarkPrimary,
+    primaryPressed = ClayDarkPrimaryPressed,
+    onPrimary = Color.White,
+    primaryContainer = ClayDarkPrimaryContainer,
+    onPrimaryContainer = ClayDarkOnPrimaryContainer,
+    secondary = ClayDarkSecondary,
+    secondaryPressed = ClayDarkSecondaryPressed,
+    onSecondary = Color(0xFF180D3E),
+    secondaryContainer = ClayDarkSecondaryContainer,
+    onSecondaryContainer = ClayDarkOnSecondaryContainer,
+    success = ClayDarkSuccess,
+    successPressed = ClayDarkSuccessPressed,
+    onSuccess = Color(0xFF062920),
+    successContainer = ClayDarkSuccessContainer,
+    onSuccessContainer = ClayDarkOnSuccessContainer,
+    warning = ClayDarkWarning,
+    onWarning = Color(0xFF231A05),
+    warningContainer = ClayDarkWarningContainer,
+    onWarningContainer = ClayDarkOnWarningContainer,
+    error = ClayDarkError,
+    errorPressed = ClayDarkErrorPressed,
+    onError = Color.White,
+    errorContainer = ClayDarkErrorContainer,
+    onErrorContainer = ClayDarkOnErrorContainer,
+    textPrimary = ClayDarkTextPrimary,
+    textSecondary = ClayDarkTextSecondary,
+    border = ClayDarkBorder,
+    surfaceLip = ClayDarkSurfaceLip,
+    highlightBevel = ClayDarkHighlightBevel,
+    ambientShadow = ClayDarkAmbientShadow,
+    emblemGold = ClayDarkWarning,
+    emblemBronze = Color(0xFFD4873E),
+    emblemSilver = Color(0xFFE2E8F0),
+    emblemSapphire = Color(0xFF60A5FA),
+    emblemMythic = Color(0xFFE879F9)
+)
+
+val LocalClayColors = staticCompositionLocalOf { LightClayColors }
+
+object ClayTheme {
+    val colors: ClayColors
+        @Composable
+        get() = LocalClayColors.current
+}
+
+object ClaySpacing {
+    val xs = 4.dp
+    val sm = 8.dp
+    val md = 12.dp
+    val lg = 16.dp
+    val xl = 24.dp
+    val xxl = 32.dp
+}
+
+object ClayRadius {
+    val chip = 14.dp
+    val button = 18.dp
+    val card = 22.dp
+    val heroCard = 26.dp
+    val dialog = 28.dp
+}
+
+object ClayElevation {
+    val lipSm = 3.dp
+    val lipMd = 4.dp
+    val lipLg = 6.dp
+    val shadowSm = 4.dp
+    val shadowMd = 8.dp
+    val shadowLg = 14.dp
+}
+
+object ClayMotion {
+    fun pressSpring() = spring<Float>(
+        dampingRatio = Spring.DampingRatioMediumBouncy,
+        stiffness = Spring.StiffnessMedium
+    )
+}
