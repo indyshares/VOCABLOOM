@@ -97,7 +97,7 @@ jobs:
             || { echo "::error::APK versionCode does not match $CODE"; exit 1; }
           echo "$BADGING" | grep -q "versionName='$VERSION'" \
             || { echo "::error::APK versionName does not match $VERSION"; exit 1; }
-          echo "$BADGING" | grep -q "sdkVersion:'24'" \
+          echo "$BADGING" | grep -q "minSdkVersion:'24'" \
             || { echo "::error::APK minSdk is not 24"; exit 1; }
 
           echo "APK_VERIFIED=$APK" >> "$GITHUB_ENV"
