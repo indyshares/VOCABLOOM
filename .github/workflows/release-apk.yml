@@ -31,7 +31,8 @@ jobs:
       - name: Install SDK components
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses > /dev/null
+          # Licenses are already accepted by setup-android; piping `yes` into
+          # sdkmanager breaks with SIGPIPE under `pipefail`.
           sdkmanager --install "build-tools;36.0.0" "platform-tools"
 
       - name: Validate tag against build metadata
