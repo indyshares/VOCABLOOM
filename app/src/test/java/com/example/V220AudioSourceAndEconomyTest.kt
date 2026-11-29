@@ -148,7 +148,7 @@ class V220AudioSourceAndEconomyTest {
             assertEquals(0f, container.gameAudioManager.effectiveChannelVolume(AudioChannel.UI_SFX), 0.001f)
         } finally {
             container.gameAudioManager.release()
-            container.database.close()
+            // Leave DB open: pending IO coroutines may still touch it after the test.
         }
     }
 
@@ -483,6 +483,6 @@ class V220AudioSourceAndEconomyTest {
             Thread.sleep(25)
         }
         Thread.sleep(50)
-        container.database.close()
+        // Leave DB open: pending IO coroutines may still touch it after the test.
     }
 }

@@ -374,7 +374,7 @@ class MascotCharacterSystemTest {
             composeTestRule.waitForIdle()
         } finally {
             container.gameAudioManager.release()
-            container.database.close()
+            // Leave DB open: pending IO coroutines may still touch it after the test.
         }
     }
 }

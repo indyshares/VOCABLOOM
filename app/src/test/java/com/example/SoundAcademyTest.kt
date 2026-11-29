@@ -304,7 +304,7 @@ class SoundAcademyTest {
                 Thread.sleep(25)
             }
             Thread.sleep(50)
-            container.database.close()
+            // Leave DB open: pending IO coroutines may still touch it after the test.
         }
     }
 }

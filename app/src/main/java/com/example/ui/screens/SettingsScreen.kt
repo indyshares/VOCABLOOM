@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.BuildConfig
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -105,9 +106,9 @@ fun SettingsScreen(
     }
 
     val appVersion = try {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "2.2.0"
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: BuildConfig.VERSION_NAME
     } catch (_: Exception) {
-        "2.2.0"
+        BuildConfig.VERSION_NAME
     }
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
