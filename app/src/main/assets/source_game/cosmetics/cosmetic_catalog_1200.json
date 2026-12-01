@@ -1,9 +1,9 @@
 {
-  "catalog_version": "2.3.0",
+  "catalog_version": "2.3.1",
   "character_id": "VOCABLOOM_MASCOT_001",
-  "total_count": 1200,
+  "total_count": 1201,
   "mascot_outfit_count": 100,
-  "mascot_accessory_count": 100,
+  "mascot_accessory_count": 101,
   "ui_theme_count": 1000,
   "items": [
     {
@@ -3304,6 +3304,39 @@
       "attachment_anchor": "body_anchor",
       "compatibility_tags": [
         "TAILORED_GARMENT"
+      ]
+    },
+    {
+      "item_id": "acc_head_leaf",
+      "name_th": "ใบไม้อ่อนประจำตัวนกฮูก",
+      "name_en": "Signature Sprout Leaf",
+      "category": "HEADWEAR",
+      "sub_category": "NATURE_CROWN",
+      "slot": "HEADWEAR",
+      "is_mascot_equipment": true,
+      "description_th": "ใบไม้อ่อนสีเขียวสดใสที่ถอดหรือสวมสลับกับหมวกได้ทุกเมื่อ",
+      "description_en": "Iconic green crown sprout leaf, now an independently wearable & removable starter accessory",
+      "theme": "STARTER_CLASSIC",
+      "rarity": "COMMON",
+      "price_coins": 0,
+      "unlock_level": 1,
+      "asset_reference": "cosmetics/accessories/acc_head_leaf.png",
+      "preview_asset": "cosmetics/previews/acc_head_leaf.png",
+      "animation_reference": "character/animations/anim_idle_4x3.png",
+      "audio_reference": "ui_equip",
+      "animation_type": "RIG_ATTACHED",
+      "animation_duration_ms": 900,
+      "acquisition_method": "STARTER_FREE",
+      "release_version": "2.3.1",
+      "availability_state": "AVAILABLE",
+      "production_status": "PRODUCTION_READY",
+      "module_id": "source_game_cosmetics",
+      "accent_hex": "#5F8D37",
+      "secondary_hex": "#89BA52",
+      "z_order": 130,
+      "attachment_anchor": "leaf_anchor",
+      "compatibility_tags": [
+        "SPROUT_LEAF"
       ]
     },
     {

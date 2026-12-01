@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "character_id": "VOCABLOOM_MASCOT_001",
-  "total_items": 200,
-  "production_ready_count": 29,
+  "total_items": 201,
+  "production_ready_count": 30,
   "generation_pending_count": 171,
   "items": [
     {
@@ -2104,6 +2104,27 @@
       "production_status": "GENERATION_PENDING",
       "size_bytes": 0,
       "sha256": ""
+    },
+    {
+      "item_id": "acc_head_leaf",
+      "slot": "HEADWEAR",
+      "sub_category": "NATURE_CROWN",
+      "name_en": "Signature Sprout Leaf",
+      "name_th": "ใบไม้อ่อนประจำตัวนกฮูก",
+      "layer": "HEADWEAR",
+      "z_order": 130,
+      "attachment_anchors": [
+        "leaf_anchor"
+      ],
+      "sprite_path": "cosmetics/accessories/acc_head_leaf.png",
+      "preview_path": "cosmetics/previews/acc_head_leaf.png",
+      "uses_base_rig_fallback": true,
+      "compatibility_tags": [
+        "SPROUT_LEAF"
+      ],
+      "production_status": "PRODUCTION_READY",
+      "size_bytes": 60354,
+      "sha256": "bbedd40d4525e791fa96fa97af564bfa4395d2270a08bf821fe76040723ccce4"
     },
     {
       "item_id": "acc_head_001",

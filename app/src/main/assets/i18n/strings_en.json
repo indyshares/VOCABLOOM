@@ -399,7 +399,18 @@
   "shop_badge_vector": "Vector Style",
   "shop_badge_theme": "UI Theme",
 
-  "wardrobe_title": "Mascot Studio",
+  "wardrobe_title": "Mascot Dressing Room",
+  "wardrobe_room_hint": "Tap wardrobe, shelves, mirror, or mascot",
+  "wardrobe_hotspot_outfits": "Wardrobe",
+  "wardrobe_hotspot_accessories": "Shelves",
+  "wardrobe_hotspot_mirror_zoom": "Zoom",
+  "wardrobe_hotspot_mirror_full": "Full Body",
+  "wardrobe_hotspot_starter": "Starter Look",
+  "wardrobe_search_hint": "Search outfits, hats, scarves...",
+  "wardrobe_rarity_all": "All Rarities",
+  "wardrobe_items_count": "{count} items",
+  "wardrobe_quick_reactions": "Quick Reactions",
+  "wardrobe_empty_state": "No items match your current filter",
   "wardrobe_save": "Save Look",
   "wardrobe_restore_previous": "Restore Prev",
   "wardrobe_reset": "Reset",
@@ -475,6 +486,15 @@
   "sa_cert_title": "Sound Academy Mastery Certificate",
   "sa_cert_body": "Congratulations! You completed the final Pronunciation Mastery assessment across consonants, vowels, stress, rhythm, intonation, and connected speech.",
   "sa_replay_no_duplicate_xp": "Lesson reviewed! First-completion XP was already claimed.",
-  "sa_done_cta": "Done"
+  "sa_done_cta": "Done",
+  "settings_graphics_profile_label": "Graphics & GPU Profile",
+  "settings_graphics_active_hint": "Active: {active} • GPU: {gpu}",
+  "settings_graphics_diagnostics_btn": "GPU & Frame Diagnostics",
+  "diagnostics_dialog_title": "Graphics & GPU Diagnostics",
+  "diagnostics_copy_json": "Copy JSON",
+  "diagnostics_export_json": "Export JSON",
+  "diagnostics_copied_banner": "Graphics diagnostics JSON copied to clipboard.",
+  "diagnostics_exported_banner": "Graphics diagnostics JSON exported.",
+  "diagnostics_powervr_unverified": "PowerVR physical-device verification: UNVERIFIED (capability rules active)"
 }
 

@@ -3,9 +3,12 @@ package com.example
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.AppDatabase
@@ -23,6 +26,7 @@ import com.example.domain.logic.PooledParticleRingBuffer
 import com.example.domain.model.AssetProductionStatus
 import com.example.domain.model.CharacterAnchorId
 import com.example.domain.model.CharacterIdentity
+import com.example.domain.model.CharacterLayerId
 import com.example.domain.model.CharacterLoadoutSnapshot
 import com.example.domain.model.CosmeticCategory
 import com.example.domain.model.CosmeticItem
@@ -81,18 +85,23 @@ class MascotCharacterSystemTest {
                 settingsStore = SettingsDataStore(context)
             )
             val catalog = econRepo.getCatalogSnapshot()
-            assertEquals(1200, catalog.size)
+            assertEquals(1201, catalog.size)
 
             val outfits = catalog.filter { it.slot == EquipmentSlot.OUTFIT }
             val wearables = catalog.filter { it.isMascotEquipment }
             val uiThemes = catalog.filter { !it.isMascotEquipment }
             assertEquals(100, outfits.size)
-            assertEquals(200, wearables.size)
+            assertEquals(201, wearables.size)
             assertEquals(1000, uiThemes.size)
+
+            val leafItem = wearables.firstOrNull { it.itemId == CharacterIdentity.DEFAULT_HEADWEAR_ID }
+            assertNotNull("Starter crown leaf item acc_head_leaf must be present", leafItem)
+            assertEquals(EquipmentSlot.HEADWEAR, leafItem!!.slot)
+            assertEquals(AssetProductionStatus.PRODUCTION_READY, leafItem.productionStatus)
 
             val readyWearables = wearables.filter { it.productionStatus.hasVerifiedRasterAsset() }
             val pendingWearables = wearables.filter { !it.productionStatus.hasVerifiedRasterAsset() }
-            assertEquals(29, readyWearables.size)
+            assertEquals(30, readyWearables.size)
             assertEquals(171, pendingWearables.size)
 
             fun assertRgbaPngHeader(assetRelativePath: String) {
@@ -128,6 +137,7 @@ class MascotCharacterSystemTest {
             val basePaths = listOf(
                 "character/base/original_mascot_rgba.png",
                 "character/base/base_clean.png",
+                "character/base/part_torso_head.png",
                 "character/base/view_three_quarter.png",
                 "character/base/view_side.png",
                 "character/base/view_back.png",
@@ -174,15 +184,38 @@ class MascotCharacterSystemTest {
             motionQuality = MotionQuality.REDUCE_MOTION
         )
 
+        val walk = CharacterRig.solve(
+            state = MascotAnimationState.WALKING,
+            phase = 0.25f,
+            canvasWidth = 512f,
+            canvasHeight = 512f,
+            motionQuality = MotionQuality.NORMAL
+        )
+        val wave = CharacterRig.solve(
+            state = MascotAnimationState.WAVE,
+            phase = 0.25f,
+            canvasWidth = 512f,
+            canvasHeight = 512f,
+            motionQuality = MotionQuality.NORMAL
+        )
+
         assertEquals(14, idle.anchors.size)
         // Jumping raises head_anchor & body_anchor proportionally while keeping distance intact
         assertTrue(jump.anchor(CharacterAnchorId.HEAD_ANCHOR).yPx < idle.anchor(CharacterAnchorId.HEAD_ANCHOR).yPx)
         assertTrue(jump.anchor(CharacterAnchorId.BODY_ANCHOR).yPx < idle.anchor(CharacterAnchorId.BODY_ANCHOR).yPx)
         assertTrue(jump.shadowScale < idle.shadowScale)
 
-        // REDUCE_MOTION freezes bob & tilt
+        // Modular wing & foot kinematics drive genuine layer motion
+        assertTrue(wave.rightWingRotDeg < idle.rightWingRotDeg)
+        assertTrue(walk.leftFootOffsetY < 0f)
+        assertTrue(jump.leftFootOffsetY < 0f && jump.rightFootOffsetY < 0f)
+
+        // REDUCE_MOTION freezes bob, tilt, wings & feet
         assertEquals(0f, reduced.bodyOffsetY, 0.001f)
         assertEquals(0f, reduced.bodyRotationDeg, 0.001f)
+        assertEquals(0f, reduced.leftWingRotDeg, 0.001f)
+        assertEquals(0f, reduced.rightWingRotDeg, 0.001f)
+        assertEquals(0f, reduced.leftFootOffsetY, 0.001f)
     }
 
     @Test
@@ -246,6 +279,20 @@ class MascotCharacterSystemTest {
         assertTrue(stack.zipWithNext().all { (a, b) -> a.zOrder <= b.zOrder })
         val handEntry = stack.first { it.slot == EquipmentSlot.HANDHELD }
         assertEquals(CharacterAnchorId.BODY_ANCHOR, handEntry.anchorId)
+
+        // Sleeved outfit puts wings behind outfit (WINGS_BASE), while starter leaf uses LEAF_ANCHOR
+        val sleevedOutfit = sampleItem("cos_outfit_013", EquipmentSlot.OUTFIT).copy(
+            productionStatus = AssetProductionStatus.PRODUCTION_READY
+        )
+        val leafItem = sampleItem(CharacterIdentity.DEFAULT_HEADWEAR_ID, EquipmentSlot.HEADWEAR, listOf("SPROUT_LEAF"))
+        assertTrue(EquipmentCompatibilityService.isSleevedOutfit(sleevedOutfit))
+        assertFalse(EquipmentCompatibilityService.isSleevedOutfit(royalCoat))
+        val sleevedStack = EquipmentCompatibilityService.buildSortedRenderStack(
+            mapOf(EquipmentSlot.OUTFIT to sleevedOutfit, EquipmentSlot.HEADWEAR to leafItem)
+        )
+        assertTrue(sleevedStack.any { it.layerId == CharacterLayerId.WINGS_BASE })
+        assertFalse(sleevedStack.any { it.layerId == CharacterLayerId.ARMS_BASE })
+        assertEquals(CharacterAnchorId.LEAF_ANCHOR, sleevedStack.first { it.slot == EquipmentSlot.HEADWEAR }.anchorId)
     }
 
     @Test
@@ -300,13 +347,22 @@ class MascotCharacterSystemTest {
             )
             repo.ensureCatalogAndStartersLoaded()
             val equipped = repo.observeEquippedBySlot().first()
+            assertEquals(CharacterIdentity.DEFAULT_HEADWEAR_ID, equipped[EquipmentSlot.HEADWEAR])
             assertEquals(CharacterIdentity.DEFAULT_NECK_ID, equipped[EquipmentSlot.NECK])
             assertEquals(CharacterIdentity.DEFAULT_BACK_ID, equipped[EquipmentSlot.BACK])
             assertNull(equipped[EquipmentSlot.OUTFIT])
 
             val catalog = repo.getCatalogSnapshot()
+            val starterLeaf = catalog.first { it.itemId == CharacterIdentity.DEFAULT_HEADWEAR_ID }
             val starterOutfit = catalog.first { it.itemId == CharacterIdentity.DEFAULT_OUTFIT_ID }
             val byId = catalog.associateBy { it.itemId }
+
+            // Leaf crown is independently unequipable and re-equipable
+            repo.unequipSlot(EquipmentSlot.HEADWEAR)
+            assertNull(repo.observeEquippedBySlot().first()[EquipmentSlot.HEADWEAR])
+            assertTrue(repo.equipCosmetic(starterLeaf))
+            assertEquals(CharacterIdentity.DEFAULT_HEADWEAR_ID, repo.observeEquippedBySlot().first()[EquipmentSlot.HEADWEAR])
+
             val initialSnapshot = CharacterLoadoutSnapshot(
                 equippedBySlot = equipped.mapNotNull { (s, id) -> byId[id]?.let { s to it } }.toMap(),
                 activePose = MascotAnimationState.IDLE
@@ -368,13 +424,19 @@ class MascotCharacterSystemTest {
             }
             composeTestRule.waitForIdle()
             composeTestRule.onNodeWithTag("wardrobe_mascot_stage").assertIsDisplayed()
+            composeTestRule.onNodeWithTag("wardrobe_hotspot_mirror").assertIsDisplayed().performClick()
             composeTestRule.onNodeWithTag("wardrobe_save_button").assertIsDisplayed()
             composeTestRule.onNodeWithTag("wardrobe_restore_button").assertIsDisplayed()
-            composeTestRule.onNodeWithTag("mascot_pose_CELEBRATE").performClick()
+            composeTestRule.onNodeWithTag("mascot_pose_CELEBRATE").performScrollTo().performClick()
             composeTestRule.waitForIdle()
+            composeTestRule.onNodeWithTag("wardrobe_list")
+                .performScrollToNode(hasTestTag("wardrobe_filter_owned_only"))
+            composeTestRule.waitForIdle()
+            composeTestRule.onNodeWithTag("wardrobe_slot_OUTFIT").performScrollTo().assertIsDisplayed()
+            composeTestRule.onNodeWithTag("wardrobe_slot_HEADWEAR").performScrollTo().assertIsDisplayed()
         } finally {
             container.gameAudioManager.release()
-            // Leave DB open: pending IO coroutines may still touch it after the test.
+            container.database.close()
         }
     }
 }

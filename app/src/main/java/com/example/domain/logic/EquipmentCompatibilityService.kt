@@ -1,6 +1,7 @@
 package com.example.domain.logic
 
 import com.example.domain.model.CharacterAnchorId
+import com.example.domain.model.CharacterIdentity
 import com.example.domain.model.CharacterLayerId
 import com.example.domain.model.CosmeticItem
 import com.example.domain.model.EquipConflictResolution
@@ -20,11 +21,7 @@ object EquipmentCompatibilityService {
         val next = currentEquipped.toMutableMap()
         val unequipped = mutableListOf<EquipmentSlot>()
 
-        if (newItem.slot.isMascotWearable) {
-            next[newItem.slot] = newItem
-        } else {
-            next[newItem.slot] = newItem
-        }
+        next[newItem.slot] = newItem
 
         val newTags = newItem.compatibilityTags.toSet()
 
@@ -91,10 +88,19 @@ object EquipmentCompatibilityService {
         return "BOTH_HANDS" in handheld.compatibilityTags
     }
 
+    fun isSleevedOutfit(outfit: CosmeticItem?): Boolean {
+        if (outfit == null) return false
+        if (!outfit.productionStatus.hasVerifiedRasterAsset()) return false
+        if (outfit.itemId == CharacterIdentity.DEFAULT_OUTFIT_ID) return false
+        if ("INTEGRATED_CAPE" in outfit.compatibilityTags || "SLEEVELESS" in outfit.compatibilityTags) return false
+        return true
+    }
+
     fun buildSortedRenderStack(equipped: Map<EquipmentSlot, CosmeticItem>): List<RenderLayerEntry> {
         val list = mutableListOf<RenderLayerEntry>()
+        val outfit = equipped[EquipmentSlot.OUTFIT]
+        val sleeved = isSleevedOutfit(outfit)
 
-        // Always include core character structural markers + equipped wearable slots
         list += RenderLayerEntry(null, CharacterLayerId.GROUND_SHADOW, CharacterLayerId.GROUND_SHADOW.zOrder, CharacterAnchorId.GROUND_ANCHOR, null)
         equipped[EquipmentSlot.AURA]?.let {
             list += RenderLayerEntry(EquipmentSlot.AURA, CharacterLayerId.AURA_BACK, CharacterLayerId.AURA_BACK.zOrder, CharacterAnchorId.AURA_ANCHOR, it)
@@ -105,12 +111,18 @@ object EquipmentCompatibilityService {
         equipped[EquipmentSlot.BACK]?.let {
             list += RenderLayerEntry(EquipmentSlot.BACK, CharacterLayerId.BACK_ACCESSORY, CharacterLayerId.BACK_ACCESSORY.zOrder, CharacterAnchorId.BACK_ANCHOR, it)
         }
+        if (sleeved) {
+            list += RenderLayerEntry(null, CharacterLayerId.WINGS_BASE, CharacterLayerId.WINGS_BASE.zOrder, CharacterAnchorId.BODY_ANCHOR, null)
+        }
         list += RenderLayerEntry(null, CharacterLayerId.BODY_BASE, CharacterLayerId.BODY_BASE.zOrder, CharacterAnchorId.BODY_ANCHOR, null)
-        equipped[EquipmentSlot.OUTFIT]?.let {
+        outfit?.let {
             list += RenderLayerEntry(EquipmentSlot.OUTFIT, CharacterLayerId.OUTFIT_BODY, CharacterLayerId.OUTFIT_BODY.zOrder, CharacterAnchorId.BODY_ANCHOR, it)
         }
         equipped[EquipmentSlot.BODY_ACCESSORY]?.let {
             list += RenderLayerEntry(EquipmentSlot.BODY_ACCESSORY, CharacterLayerId.BODY_ACCESSORY, CharacterLayerId.BODY_ACCESSORY.zOrder, CharacterAnchorId.BODY_ANCHOR, it)
+        }
+        if (!sleeved) {
+            list += RenderLayerEntry(null, CharacterLayerId.ARMS_BASE, CharacterLayerId.ARMS_BASE.zOrder, CharacterAnchorId.BODY_ANCHOR, null)
         }
         equipped[EquipmentSlot.NECK]?.let {
             list += RenderLayerEntry(EquipmentSlot.NECK, CharacterLayerId.NECK_ACCESSORY, CharacterLayerId.NECK_ACCESSORY.zOrder, CharacterAnchorId.NECK_ANCHOR, it)
@@ -121,7 +133,12 @@ object EquipmentCompatibilityService {
             list += RenderLayerEntry(EquipmentSlot.FACE, CharacterLayerId.FACE_ACCESSORY, CharacterLayerId.FACE_ACCESSORY.zOrder, CharacterAnchorId.FACE_ANCHOR, it)
         }
         equipped[EquipmentSlot.HEADWEAR]?.let {
-            list += RenderLayerEntry(EquipmentSlot.HEADWEAR, CharacterLayerId.HEADWEAR, CharacterLayerId.HEADWEAR.zOrder, CharacterAnchorId.HEAD_ANCHOR, it)
+            val headAnchor = if (it.itemId == CharacterIdentity.DEFAULT_HEADWEAR_ID || "SPROUT_LEAF" in it.compatibilityTags) {
+                CharacterAnchorId.LEAF_ANCHOR
+            } else {
+                CharacterAnchorId.HEAD_ANCHOR
+            }
+            list += RenderLayerEntry(EquipmentSlot.HEADWEAR, CharacterLayerId.HEADWEAR, CharacterLayerId.HEADWEAR.zOrder, headAnchor, it)
         }
         equipped[EquipmentSlot.HANDHELD]?.let {
             val anchor = if (isDualHandMode(equipped)) CharacterAnchorId.BODY_ANCHOR else CharacterAnchorId.RIGHT_HAND_ANCHOR

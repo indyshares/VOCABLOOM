@@ -48,6 +48,7 @@ data class AppSettings(
     val activeAmbientSound: AmbientSoundId = AmbientSoundId.NONE,
     val activeSoundPackId: String = "cos_sound_pack_001",
     val motionQuality: MotionQuality = MotionQuality.NORMAL,
+    val graphicsProfileMode: GraphicsProfileMode = GraphicsProfileMode.AUTO,
     val lastUpdateCheckMs: Long = 0L
 )
 

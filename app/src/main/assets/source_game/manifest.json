@@ -7,7 +7,7 @@
       "module_id": "source_game_core",
       "name_th": "ชุดหลักตัวละครและเสียงพื้นฐาน (Core)",
       "name_en": "Mascot Core Rig & CC Audio",
-      "version": "2.3.0",
+      "version": "2.3.1",
       "min_app_version": "2.2.0",
       "max_app_version": "2.9.9",
       "package_size_bytes": 17596064,
@@ -16,22 +16,22 @@
       "updated_audio_count": 1,
       "new_animation_count": 19,
       "updated_animation_count": 13,
-      "release_notes": "VOCABLOOM_MASCOT_001 clean base rig, 3 turnaround views, 5 modular parts, 2 sprite sheets (24 frames), and 34 verified CC0/CC-BY audio assets including upbeat relaxing learning & quiz BGM."
+      "release_notes": "VOCABLOOM_MASCOT_001 reconstructed equipment-free modular rig (part_torso_head, wings, feet, blink), 3 turnaround views, day/night dressing room backdrops, and 34 CC audio assets."
     },
     {
       "module_id": "source_game_cosmetics",
-      "name_th": "ชุดแต่งตัวมาสคอต 100 ชุด + 100 เครื่องประดับ",
+      "name_th": "ชุดแต่งตัวมาสคอต 100 ชุด + 101 เครื่องประดับ",
       "name_en": "Mascot Outfits & Accessories Pack",
-      "version": "2.3.0",
+      "version": "2.3.1",
       "min_app_version": "2.2.0",
       "max_app_version": "2.9.9",
       "package_size_bytes": 4650000,
       "is_optional": true,
       "new_audio_count": 0,
       "updated_audio_count": 0,
-      "new_animation_count": 200,
+      "new_animation_count": 201,
       "updated_animation_count": 0,
-      "release_notes": "100 mascot outfits + 100 mascot accessories (29 production RGBA PNG sprites bundled, 171 pending studio batches with rig-anchored vector fallback)."
+      "release_notes": "100 mascot outfits + 101 mascot accessories including wearable starter Sprout Leaf crown (30 production RGBA PNG sprites bundled, 171 pending studio batches with rig-anchored vector fallback)."
     },
     {
       "module_id": "source_game_animations",

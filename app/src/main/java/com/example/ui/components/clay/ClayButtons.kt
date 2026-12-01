@@ -125,7 +125,36 @@ fun ClayButton(
     )
 
     val shape = RoundedCornerShape(cornerRadius)
+    val gfx = ClayTheme.graphics
     val effectiveAlpha = if (enabled) 1f else 0.52f
+    val shadowMod = if (gfx.enableHardwareShadows) {
+        Modifier.shadow(
+            elevation = if (active && !isPressed) ClayElevation.shadowSm else 1.dp,
+            shape = shape,
+            ambientColor = c.ambientShadow,
+            spotColor = c.ambientShadow
+        )
+    } else {
+        Modifier
+    }
+    val bevelMod = if (gfx.enableHighlightBevelGradient) {
+        Modifier.drawWithContent {
+            drawContent()
+            val px = cornerRadius.toPx()
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.White.copy(alpha = if (c.isDark) 0.14f else 0.28f), Color.Transparent),
+                    startY = 0f,
+                    endY = 10.dp.toPx()
+                ),
+                cornerRadius = CornerRadius(px, px),
+                topLeft = Offset.Zero,
+                size = size
+            )
+        }
+    } else {
+        Modifier
+    }
 
     Box(
         propagateMinConstraints = true,
@@ -135,12 +164,7 @@ fun ClayButton(
                 scaleX = scale
                 scaleY = scale
             }
-            .shadow(
-                elevation = if (active && !isPressed) ClayElevation.shadowSm else 1.dp,
-                shape = shape,
-                ambientColor = c.ambientShadow,
-                spotColor = c.ambientShadow
-            )
+            .then(shadowMod)
             .clip(shape)
             .clickable(
                 interactionSource = interactionSource,
@@ -163,20 +187,7 @@ fun ClayButton(
         ) {
             Row(
                 modifier = Modifier
-                    .drawWithContent {
-                        drawContent()
-                        val px = cornerRadius.toPx()
-                        drawRoundRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(Color.White.copy(alpha = if (c.isDark) 0.14f else 0.28f), Color.Transparent),
-                                startY = 0f,
-                                endY = 10.dp.toPx()
-                            ),
-                            cornerRadius = CornerRadius(px, px),
-                            topLeft = Offset.Zero,
-                            size = size
-                        )
-                    }
+                    .then(bevelMod)
                     .padding(contentPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
@@ -218,20 +229,26 @@ fun ClayIconButton(
     content: @Composable () -> Unit
 ) {
     val c = ClayTheme.colors
+    val gfx = ClayTheme.graphics
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val lip by animateDpAsState(if (enabled && isPressed) 0.dp else 3.dp, label = "iconBtnLip")
     val shape = RoundedCornerShape(cornerRadius)
+    val shadowMod = if (gfx.enableHardwareShadows) {
+        Modifier.shadow(
+            elevation = if (enabled && !isPressed) 3.dp else 1.dp,
+            shape = shape,
+            ambientColor = c.ambientShadow,
+            spotColor = c.ambientShadow
+        )
+    } else {
+        Modifier
+    }
 
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .shadow(
-                elevation = if (enabled && !isPressed) 3.dp else 1.dp,
-                shape = shape,
-                ambientColor = c.ambientShadow,
-                spotColor = c.ambientShadow
-            )
+            .then(shadowMod)
             .clip(shape)
             .clickable(
                 interactionSource = interactionSource,
@@ -270,6 +287,7 @@ fun ClayActionTile(
     content: @Composable RowScope.() -> Unit
 ) {
     val c = ClayTheme.colors
+    val gfx = ClayTheme.graphics
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val lip by animateDpAsState(
@@ -281,6 +299,16 @@ fun ClayActionTile(
         label = "actionTileScale"
     )
     val shape = RoundedCornerShape(cornerRadius)
+    val shadowMod = if (gfx.enableHardwareShadows) {
+        Modifier.shadow(
+            elevation = if (enabled && !isPressed) 4.dp else 1.dp,
+            shape = shape,
+            ambientColor = c.ambientShadow,
+            spotColor = c.ambientShadow
+        )
+    } else {
+        Modifier
+    }
 
     Box(
         modifier = modifier
@@ -288,12 +316,7 @@ fun ClayActionTile(
                 scaleX = scale
                 scaleY = scale
             }
-            .shadow(
-                elevation = if (enabled && !isPressed) 4.dp else 1.dp,
-                shape = shape,
-                ambientColor = c.ambientShadow,
-                spotColor = c.ambientShadow
-            )
+            .then(shadowMod)
             .clip(shape)
             .clickable(
                 interactionSource = interactionSource,
@@ -334,15 +357,21 @@ fun ClaySrsRatingButton(
     modifier: Modifier = Modifier
 ) {
     val c = ClayTheme.colors
+    val gfx = ClayTheme.graphics
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val lip by animateDpAsState(if (isPressed) 0.dp else 3.dp, label = "srsLip")
     val shape = RoundedCornerShape(16.dp)
     val lipColor = darkenColor(accentColor, if (c.isDark) 0.35f else 0.12f).copy(alpha = 0.55f)
+    val shadowMod = if (gfx.enableHardwareShadows) {
+        Modifier.shadow(3.dp, shape, ambientColor = c.ambientShadow, spotColor = c.ambientShadow)
+    } else {
+        Modifier
+    }
 
     Box(
         modifier = modifier
-            .shadow(3.dp, shape, ambientColor = c.ambientShadow, spotColor = c.ambientShadow)
+            .then(shadowMod)
             .clip(shape)
             .clickable(
                 interactionSource = interactionSource,

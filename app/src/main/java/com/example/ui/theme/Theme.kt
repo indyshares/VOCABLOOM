@@ -15,6 +15,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.example.domain.model.GraphicsProfile
+import com.example.domain.model.GraphicsRuntimeConfig
 import com.example.domain.model.ThemeMode
 
 private val LightColorScheme = lightColorScheme(
@@ -92,6 +94,7 @@ val AppShapes = Shapes(
 @Composable
 fun EnglishFlashcardTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
+    graphicsConfig: GraphicsRuntimeConfig = GraphicsRuntimeConfig.forProfile(GraphicsProfile.HIGH),
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {
@@ -114,7 +117,10 @@ fun EnglishFlashcardTheme(
         }
     }
 
-    CompositionLocalProvider(LocalClayColors provides clayColors) {
+    CompositionLocalProvider(
+        LocalClayColors provides clayColors,
+        LocalGraphicsRuntimeConfig provides graphicsConfig
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = AppTypography,

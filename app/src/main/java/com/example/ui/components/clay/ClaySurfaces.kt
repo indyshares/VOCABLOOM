@@ -49,6 +49,7 @@ fun ClayCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val c = ClayTheme.colors
+    val gfx = ClayTheme.graphics
     val shape = RoundedCornerShape(cornerRadius)
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -63,18 +64,42 @@ fun ClayCard(
     val animatedBg by animateColorAsState(targetValue = containerColor, label = "clayCardBg")
     val animatedBorder by animateColorAsState(targetValue = borderColor, label = "clayCardBorder")
 
+    val shadowMod = if (gfx.enableHardwareShadows && shadowElevation > 0.dp) {
+        Modifier.shadow(
+            elevation = shadowElevation,
+            shape = shape,
+            ambientColor = c.ambientShadow,
+            spotColor = c.ambientShadow
+        )
+    } else {
+        Modifier
+    }
+    val bevelMod = if (gfx.enableHighlightBevelGradient) {
+        Modifier.drawWithContent {
+            drawContent()
+            val px = cornerRadius.toPx()
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(c.highlightBevel, Color.Transparent),
+                    startY = 0f,
+                    endY = 8.dp.toPx()
+                ),
+                cornerRadius = CornerRadius(px, px),
+                topLeft = Offset.Zero,
+                size = size
+            )
+        }
+    } else {
+        Modifier
+    }
+
     Box(
         modifier = modifier
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
-            .shadow(
-                elevation = shadowElevation,
-                shape = shape,
-                ambientColor = c.ambientShadow,
-                spotColor = c.ambientShadow
-            )
+            .then(shadowMod)
             .clip(shape)
             .then(
                 if (onClick != null) {
@@ -100,20 +125,7 @@ fun ClayCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .drawWithContent {
-                        drawContent()
-                        val px = cornerRadius.toPx()
-                        drawRoundRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(c.highlightBevel, Color.Transparent),
-                                startY = 0f,
-                                endY = 8.dp.toPx()
-                            ),
-                            cornerRadius = CornerRadius(px, px),
-                            topLeft = Offset.Zero,
-                            size = size
-                        )
-                    }
+                    .then(bevelMod)
                     .padding(contentPadding),
                 content = content
             )

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "total_mascot_equipment": 200,
-  "production_ready_count": 29,
+  "total_mascot_equipment": 201,
+  "production_ready_count": 30,
   "generation_pending_count": 171,
   "entries": [
     {
@@ -1003,6 +1003,16 @@
       "production_status": "GENERATION_PENDING",
       "sha256": "",
       "size_bytes": 0
+    },
+    {
+      "item_id": "acc_head_leaf",
+      "slot": "HEADWEAR",
+      "external_image_path": "cosmetics/accessories/acc_head_leaf.png",
+      "external_preview_path": "cosmetics/previews/acc_head_leaf.png",
+      "bundled_vector_fallback": true,
+      "production_status": "PRODUCTION_READY",
+      "sha256": "bbedd40d4525e791fa96fa97af564bfa4395d2270a08bf821fe76040723ccce4",
+      "size_bytes": 60354
     },
     {
       "item_id": "acc_head_001",

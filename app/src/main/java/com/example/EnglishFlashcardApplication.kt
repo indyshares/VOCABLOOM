@@ -29,4 +29,18 @@ class EnglishFlashcardApplication : Application(), Configuration.Provider {
         }
         DatasetWorkScheduler.schedulePeriodicCheck(this)
     }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (::container.isInitialized) {
+            container.onTrimMemory(level)
+        }
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        if (::container.isInitialized) {
+            container.onLowMemory()
+        }
+    }
 }

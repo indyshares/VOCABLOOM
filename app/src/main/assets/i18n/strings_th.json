@@ -399,7 +399,18 @@
   "shop_badge_vector": "Vector Style",
   "shop_badge_theme": "UI Theme",
 
-  "wardrobe_title": "สตูดิโอแต่งตัวมาสคอต",
+  "wardrobe_title": "ห้องแต่งตัวมาสคอต",
+  "wardrobe_room_hint": "แตะตู้เสื้อผ้า ชั้นวาง กระจก หรือน้องนกฮูก",
+  "wardrobe_hotspot_outfits": "ตู้เสื้อผ้า",
+  "wardrobe_hotspot_accessories": "ชั้นเครื่องประดับ",
+  "wardrobe_hotspot_mirror_zoom": "ส่องกระจก",
+  "wardrobe_hotspot_mirror_full": "มุมเต็มตัว",
+  "wardrobe_hotspot_starter": "ชุดเริ่มต้น",
+  "wardrobe_search_hint": "ค้นหาชุด หมวก ผ้าพันคอ...",
+  "wardrobe_rarity_all": "ทุกระดับ",
+  "wardrobe_items_count": "{count} ชิ้น",
+  "wardrobe_quick_reactions": "รีแอ็กชันด่วน",
+  "wardrobe_empty_state": "ไม่พบไอเทมที่ตรงกับตัวกรอง",
   "wardrobe_save": "บันทึกการแต่งตัว",
   "wardrobe_restore_previous": "คืนค่าก่อนหน้า",
   "wardrobe_reset": "รีเซ็ตชุด",
@@ -475,6 +486,15 @@
   "sa_cert_title": "เกียรติบัตรผู้เชี่ยวชาญ Sound Academy",
   "sa_cert_body": "ยินดีด้วย! คุณผ่านแบบทดสอบวัดระดับสัทศาสตร์และการออกเสียงครบทั้งพยัญชนะ สระ คู่เสียง การเน้นพยางค์ จังหวะ ทำนอง และ Connected Speech แล้ว",
   "sa_replay_no_duplicate_xp": "บันทึกการทบทวนแล้ว (รางวัล XP ประจำบทนี้รับครบตั้งแต่ครั้งแรกแล้ว)",
-  "sa_done_cta": "เสร็จสิ้น"
+  "sa_done_cta": "เสร็จสิ้น",
+  "settings_graphics_profile_label": "โปรไฟล์กราฟิกและ GPU",
+  "settings_graphics_active_hint": "ใช้งานอยู่: {active} • GPU: {gpu}",
+  "settings_graphics_diagnostics_btn": "ตรวจสอบข้อมูล GPU และเฟรมเรต",
+  "diagnostics_dialog_title": "รายงานวิเคราะห์กราฟิกและ GPU",
+  "diagnostics_copy_json": "คัดลอก JSON",
+  "diagnostics_export_json": "ส่งออก JSON",
+  "diagnostics_copied_banner": "คัดลอกรายงานกราฟิก JSON แล้ว",
+  "diagnostics_exported_banner": "ส่งออกไฟล์รายงานกราฟิก JSON แล้ว",
+  "diagnostics_powervr_unverified": "การทดสอบบนเครื่อง PowerVR จริง: ยังไม่ยืนยันบนเครื่องจริง (ใช้กฎตามความสามารถ GPU)"
 }
 

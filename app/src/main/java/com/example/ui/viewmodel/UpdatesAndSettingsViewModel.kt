@@ -12,6 +12,8 @@ import com.example.domain.model.AppSettings
 import com.example.domain.model.AudioChannel
 import com.example.domain.model.BackupValidationResult
 import com.example.domain.model.DatasetManifest
+import com.example.domain.model.GraphicsDiagnosticsReport
+import com.example.domain.model.GraphicsProfileMode
 import com.example.domain.model.InstalledDataset
 import com.example.domain.model.MotionQuality
 import com.example.domain.model.RestoreResult
@@ -306,6 +308,23 @@ class UpdatesAndSettingsViewModel(
 
     fun setMotionQuality(quality: MotionQuality) {
         viewModelScope.launch { container.settingsRepository.setMotionQuality(quality) }
+    }
+
+    fun setGraphicsProfileMode(mode: GraphicsProfileMode) {
+        viewModelScope.launch {
+            container.settingsRepository.setGraphicsProfileMode(mode)
+            container.resolveGraphicsRuntimeConfig(mode)
+        }
+    }
+
+    fun buildGraphicsDiagnosticsReport(appVersion: String = "2.2.0"): GraphicsDiagnosticsReport =
+        container.buildGraphicsDiagnosticsReport(
+            mode = uiState.value.settings.graphicsProfileMode,
+            appVersion = appVersion
+        )
+
+    fun notifyDiagnosticsAction(message: String) {
+        statusBannerFlow.value = message
     }
 
     fun previewAudioChannel(channel: AudioChannel) {

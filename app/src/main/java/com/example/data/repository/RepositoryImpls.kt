@@ -40,6 +40,7 @@ import com.example.domain.model.Achievement
 import com.example.domain.model.AmbientSoundId
 import com.example.domain.model.AppLanguage
 import com.example.domain.model.AppSettings
+import com.example.domain.model.GraphicsProfileMode
 import com.example.domain.model.MotionQuality
 import com.example.domain.model.BackupValidationResult
 import com.example.domain.model.ClassificationScheme
@@ -1827,6 +1828,7 @@ class BackupRepositoryImpl(
                 settingsStore.setActiveAmbientSound(s.activeAmbientSound)
                 settingsStore.setActiveSoundPackId(s.activeSoundPackId)
                 settingsStore.setMotionQuality(s.motionQuality)
+                settingsStore.setGraphicsProfileMode(s.graphicsProfileMode)
             }
 
             RestoreResult.Success(
@@ -1878,6 +1880,7 @@ class SettingsRepositoryImpl(
     override suspend fun setActiveAmbientSound(sound: AmbientSoundId) = store.setActiveAmbientSound(sound)
     override suspend fun setActiveSoundPackId(packId: String) = store.setActiveSoundPackId(packId)
     override suspend fun setMotionQuality(quality: MotionQuality) = store.setMotionQuality(quality)
+    override suspend fun setGraphicsProfileMode(mode: GraphicsProfileMode) = store.setGraphicsProfileMode(mode)
     override suspend fun setLastUpdateCheckMs(timestampMs: Long) = store.setLastUpdateCheckMs(timestampMs)
     override suspend fun recordContinueLearning(modeRoute: String, wordbookId: String?, lastWordLemma: String?) =
         store.recordContinueLearning(modeRoute, wordbookId, lastWordLemma)

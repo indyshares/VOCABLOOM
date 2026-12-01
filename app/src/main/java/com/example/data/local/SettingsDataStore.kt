@@ -15,6 +15,7 @@ import com.example.domain.model.AmbientSoundId
 import com.example.domain.model.AppLanguage
 import com.example.domain.model.AppSettings
 import com.example.domain.model.ContinueLearningState
+import com.example.domain.model.GraphicsProfileMode
 import com.example.domain.model.MotionQuality
 import com.example.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -65,6 +66,7 @@ class SettingsDataStore(private val context: Context) {
         val ACTIVE_AMBIENT_SOUND = stringPreferencesKey("active_ambient_sound")
         val ACTIVE_SOUND_PACK_ID = stringPreferencesKey("active_sound_pack_id")
         val MOTION_QUALITY = stringPreferencesKey("motion_quality")
+        val GRAPHICS_PROFILE_MODE = stringPreferencesKey("graphics_profile_mode")
         val LAST_UPDATE_CHECK_MS = longPreferencesKey("last_update_check_ms")
     }
 
@@ -106,6 +108,9 @@ class SettingsDataStore(private val context: Context) {
             motionQuality = prefs[Keys.MOTION_QUALITY]?.let { raw ->
                 MotionQuality.entries.firstOrNull { it.name == raw }
             } ?: MotionQuality.NORMAL,
+            graphicsProfileMode = prefs[Keys.GRAPHICS_PROFILE_MODE]?.let { raw ->
+                GraphicsProfileMode.entries.firstOrNull { it.name == raw }
+            } ?: GraphicsProfileMode.AUTO,
             lastUpdateCheckMs = prefs[Keys.LAST_UPDATE_CHECK_MS] ?: 0L
         )
     }
@@ -241,6 +246,10 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setMotionQuality(quality: MotionQuality) {
         context.settingsDataStore.edit { it[Keys.MOTION_QUALITY] = quality.name }
+    }
+
+    suspend fun setGraphicsProfileMode(mode: GraphicsProfileMode) {
+        context.settingsDataStore.edit { it[Keys.GRAPHICS_PROFILE_MODE] = mode.name }
     }
 
     suspend fun setLastUpdateCheckMs(timestampMs: Long) {

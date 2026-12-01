@@ -206,9 +206,11 @@ class EconomyAndCosmeticRepository(
         }
         val items = _catalog.value
         val existingOwned = economyDao.getOwnedCosmeticsOnce()
+        val existingIds = existingOwned.map { it.itemId }.toSet()
+        val starters = items.filter { it.priceCoins == 0 || it.acquisitionMethod == "STARTER_FREE" }
+        val missingStarters = starters.filter { it.itemId !in existingIds }
+        val now = System.currentTimeMillis()
         if (existingOwned.isEmpty() && items.isNotEmpty()) {
-            val starters = items.filter { it.priceCoins == 0 || it.acquisitionMethod == "STARTER_FREE" }
-            val now = System.currentTimeMillis()
             db.withTransaction {
                 economyDao.upsertOwnedCosmetics(
                     starters.map {
@@ -228,20 +230,34 @@ class EconomyAndCosmeticRepository(
                     economyDao.upsertEquippedCosmetics(defaults)
                 }
             }
+        } else if (missingStarters.isNotEmpty()) {
+            economyDao.upsertOwnedCosmetics(
+                missingStarters.map {
+                    OwnedCosmeticEntity(
+                        itemId = it.itemId,
+                        acquiredAtMs = now,
+                        acquisitionSource = "STARTER_FREE",
+                        purchasePriceCoins = 0,
+                        transactionId = "starter_${it.itemId}"
+                    )
+                }
+            )
         }
     }
 
     private fun defaultStarterLoadoutItems(items: List<CosmeticItem>): List<CosmeticItem> {
         val byId = items.associateBy { it.itemId }
         val starters = items.filter { it.priceCoins == 0 || it.acquisitionMethod == "STARTER_FREE" }
+        val defaultLeaf = byId[CharacterIdentity.DEFAULT_HEADWEAR_ID]
+            ?: starters.firstOrNull { it.slot == EquipmentSlot.HEADWEAR }
         val defaultNeck = byId[CharacterIdentity.DEFAULT_NECK_ID]
             ?: starters.firstOrNull { it.slot == EquipmentSlot.NECK }
         val defaultBack = byId[CharacterIdentity.DEFAULT_BACK_ID]
             ?: starters.firstOrNull { it.slot == EquipmentSlot.BACK }
         val defaultBg = starters.firstOrNull { it.slot == EquipmentSlot.PROFILE_BACKGROUND }
         val defaultTheme = starters.firstOrNull { it.slot == EquipmentSlot.FLASHCARD_THEME }
-        // Starter owl wears iconic scarf + explorer backpack; outfit remains removable/replaceable
-        return listOfNotNull(defaultNeck, defaultBack, defaultBg, defaultTheme)
+        // Starter owl wears iconic crown sprout leaf, coral scarf & explorer backpack — each independently removable
+        return listOfNotNull(defaultLeaf, defaultNeck, defaultBack, defaultBg, defaultTheme)
     }
 
     fun observeOwnedItemIds(): Flow<Set<String>> =

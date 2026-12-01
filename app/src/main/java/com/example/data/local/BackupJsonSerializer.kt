@@ -6,6 +6,7 @@ import com.example.domain.model.AppLanguage
 import com.example.domain.model.AppSettings
 import com.example.domain.model.BackupValidationResult
 import com.example.domain.model.EquipmentSlot
+import com.example.domain.model.GraphicsProfileMode
 import com.example.domain.model.MotionQuality
 import com.example.domain.model.ThemeMode
 import org.json.JSONArray
@@ -114,6 +115,7 @@ object BackupJsonSerializer {
                 put("activeAmbientSound", settings.activeAmbientSound.name)
                 put("activeSoundPackId", settings.activeSoundPackId)
                 put("motionQuality", settings.motionQuality.name)
+                put("graphicsProfileMode", settings.graphicsProfileMode.name)
             }
         )
 
@@ -370,7 +372,10 @@ object BackupJsonSerializer {
                     activeSoundPackId = s.optString("activeSoundPackId", "cos_sound_pack_001"),
                     motionQuality = MotionQuality.entries.firstOrNull {
                         it.name == s.optString("motionQuality")
-                    } ?: MotionQuality.NORMAL
+                    } ?: MotionQuality.NORMAL,
+                    graphicsProfileMode = GraphicsProfileMode.entries.firstOrNull {
+                        it.name == s.optString("graphicsProfileMode")
+                    } ?: GraphicsProfileMode.AUTO
                 )
             }
 

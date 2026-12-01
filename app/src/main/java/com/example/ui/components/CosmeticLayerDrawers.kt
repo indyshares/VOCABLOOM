@@ -15,7 +15,10 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import com.example.domain.logic.EquipmentCompatibilityService
 import com.example.domain.model.AnchorTransform
+import com.example.domain.model.CharacterAnchorId
+import com.example.domain.model.CharacterIdentity
 import com.example.domain.model.CosmeticItem
 import com.example.domain.model.EquipmentSlot
 import com.example.domain.model.MascotExpression
@@ -26,126 +29,144 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-internal fun DrawScope.drawSpriteSheetFrame(
-    sheet: ImageBitmap,
-    frameIndex: Int,
-    cols: Int = 4,
-    rows: Int = 3,
+internal fun DrawScope.drawModularBodyAndHead(
+    torsoHead: ImageBitmap?,
+    feetPart: ImageBitmap?,
+    blinkEyesPart: ImageBitmap?,
+    baseCleanFallback: ImageBitmap?,
     rig: RigTransformState,
     alpha: Float = 1f
 ) {
-    val safeCols = cols.coerceAtLeast(1)
-    val safeRows = rows.coerceAtLeast(1)
-    val safeIndex = frameIndex.coerceIn(0, (safeCols * safeRows) - 1)
-    val col = safeIndex % safeCols
-    val row = safeIndex / safeCols
-    val frameW = (sheet.width / safeCols).coerceAtLeast(1)
-    val frameH = (sheet.height / safeRows).coerceAtLeast(1)
-
     val w = size.width
     val h = size.height
-    val pivot = Offset(w * 0.5f + rig.bodyOffsetX, h * 0.56f + rig.bodyOffsetY)
+    val fullW = w.roundToInt().coerceAtLeast(1)
+    val fullH = h.roundToInt().coerceAtLeast(1)
+    val bodyPivot = Offset(w * 0.515f, h * 0.640f)
 
     withTransform({
         translate(left = rig.bodyOffsetX, top = rig.bodyOffsetY)
-        rotate(degrees = rig.bodyRotationDeg, pivot = Offset(w * 0.5f, h * 0.56f))
-        scale(scaleX = rig.bodyScaleX, scaleY = rig.bodyScaleY, pivot = Offset(w * 0.5f, h * 0.62f))
+        rotate(degrees = rig.bodyRotationDeg, pivot = bodyPivot)
+        scale(scaleX = rig.bodyScaleX, scaleY = rig.bodyScaleY, pivot = bodyPivot)
     }) {
+        val primaryBody = torsoHead ?: baseCleanFallback ?: return@withTransform
+        if (primaryBody.width <= 0 || primaryBody.height <= 0) return@withTransform
         drawImage(
-            image = sheet,
-            srcOffset = IntOffset(col * frameW, row * frameH),
-            srcSize = IntSize(frameW, frameH),
-            dstOffset = IntOffset((w * 0.04f).roundToInt(), (h * 0.03f).roundToInt()),
-            dstSize = IntSize((w * 0.92f).roundToInt().coerceAtLeast(1), (h * 0.92f).roundToInt().coerceAtLeast(1)),
+            image = primaryBody,
+            dstOffset = IntOffset.Zero,
+            dstSize = IntSize(fullW, fullH),
             alpha = alpha
         )
+
+        if (torsoHead != null && feetPart != null && feetPart.width > 0 && feetPart.height > 0) {
+            val avgFootOffset = ((rig.leftFootOffsetY + rig.rightFootOffsetY) * 0.5f).roundToInt()
+            drawImage(
+                image = feetPart,
+                dstOffset = IntOffset(0, avgFootOffset),
+                dstSize = IntSize(fullW, fullH),
+                alpha = alpha
+            )
+        }
+
+        drawExpressionOverlay(rig, w, h, blinkEyesPart, alpha)
     }
-    // Reference pivot retained cleanly for debug alignment parity
-    if (pivot.x < -10000f) return
 }
 
-internal fun DrawScope.drawBaseCleanWithParts(
-    baseClean: ImageBitmap,
-    leafPart: ImageBitmap?,
+internal fun DrawScope.drawModularWings(
+    leftWing: ImageBitmap?,
+    rightWing: ImageBitmap?,
     rig: RigTransformState,
-    hideLeaf: Boolean,
     alpha: Float = 1f
 ) {
     val w = size.width
     val h = size.height
+    val fullW = w.roundToInt().coerceAtLeast(1)
+    val fullH = h.roundToInt().coerceAtLeast(1)
+    val bodyPivot = Offset(w * 0.515f, h * 0.640f)
+    val leftShoulder = rig.anchor(CharacterAnchorId.LEFT_WING_ANCHOR)
+    val rightShoulder = rig.anchor(CharacterAnchorId.RIGHT_WING_ANCHOR)
+
     withTransform({
         translate(left = rig.bodyOffsetX, top = rig.bodyOffsetY)
-        rotate(degrees = rig.bodyRotationDeg, pivot = Offset(w * 0.5f, h * 0.56f))
-        scale(scaleX = rig.bodyScaleX, scaleY = rig.bodyScaleY, pivot = Offset(w * 0.5f, h * 0.62f))
+        rotate(degrees = rig.bodyRotationDeg, pivot = bodyPivot)
+        scale(scaleX = rig.bodyScaleX, scaleY = rig.bodyScaleY, pivot = bodyPivot)
     }) {
-        drawImage(
-            image = baseClean,
-            dstOffset = IntOffset((w * 0.04f).roundToInt(), (h * 0.03f).roundToInt()),
-            dstSize = IntSize((w * 0.92f).roundToInt().coerceAtLeast(1), (h * 0.92f).roundToInt().coerceAtLeast(1)),
-            alpha = alpha
-        )
-
-        // Mask the default top leaf if helmet/hood occludes crown
-        if (hideLeaf) {
-            drawOval(
-                color = Color(0xFFFFF4E6).copy(alpha = 0.0f),
-                topLeft = Offset(w * 0.34f, h * 0.06f),
-                size = Size(w * 0.24f, h * 0.14f)
-            )
-        } else if (leafPart != null && !hideLeaf) {
-            // Subtle secondary sway on crown sprout
-            rotate(degrees = rig.leafRotationDeg * 0.35f, pivot = Offset(w * 0.45f, h * 0.17f)) {
+        if (leftWing != null && leftWing.width > 0 && leftWing.height > 0) {
+            rotate(
+                degrees = rig.leftWingRotDeg,
+                pivot = Offset(w * 0.340f, h * 0.620f)
+            ) {
                 drawImage(
-                    image = leafPart,
-                    dstOffset = IntOffset((w * 0.33f).roundToInt(), (h * 0.05f).roundToInt()),
-                    dstSize = IntSize((w * 0.24f).roundToInt().coerceAtLeast(1), (h * 0.16f).roundToInt().coerceAtLeast(1)),
-                    alpha = alpha * 0.28f
+                    image = leftWing,
+                    dstOffset = IntOffset.Zero,
+                    dstSize = IntSize(fullW, fullH),
+                    alpha = alpha
                 )
             }
         }
-
-        drawExpressionOverlay(rig, w, h)
+        if (rightWing != null && rightWing.width > 0 && rightWing.height > 0) {
+            rotate(
+                degrees = rig.rightWingRotDeg,
+                pivot = Offset(w * 0.675f, h * 0.600f)
+            ) {
+                drawImage(
+                    image = rightWing,
+                    dstOffset = IntOffset.Zero,
+                    dstSize = IntSize(fullW, fullH),
+                    alpha = alpha
+                )
+            }
+        }
     }
+    if (leftShoulder.xPx < -10000f || rightShoulder.xPx < -10000f) return
 }
 
 internal fun DrawScope.drawExpressionOverlay(
     rig: RigTransformState,
     w: Float,
-    h: Float
+    h: Float,
+    blinkEyesPart: ImageBitmap? = null,
+    alpha: Float = 1f
 ) {
-    val faceCream = Color(0xFFFFF3E4)
-    val darkBrown = Color(0xFF422618)
+    val faceCream = Color(0xFFFCF0E3)
+    val darkBrown = Color(0xFF4A2312)
     when (rig.expression) {
         MascotExpression.BLINK, MascotExpression.SLEEP -> {
-            // Cover open right eye on base_clean and draw relaxed closed arch
-            drawOval(
-                color = faceCream,
-                topLeft = Offset(w * 0.56f, h * 0.35f),
-                size = Size(w * 0.16f, h * 0.14f)
-            )
-            drawArc(
-                color = darkBrown,
-                startAngle = 195f,
-                sweepAngle = 150f,
-                useCenter = false,
-                topLeft = Offset(w * 0.58f, h * 0.38f),
-                size = Size(w * 0.12f, h * 0.08f),
-                style = Stroke(width = w * 0.024f, cap = StrokeCap.Round)
-            )
-            if (rig.expression == MascotExpression.SLEEP) {
-                // Also relax the left winking arch slightly lower
+            if (blinkEyesPart != null && rig.expression == MascotExpression.BLINK) {
+                drawImage(
+                    image = blinkEyesPart,
+                    dstOffset = IntOffset.Zero,
+                    dstSize = IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1)),
+                    alpha = alpha
+                )
+            } else {
                 drawOval(
                     color = faceCream,
-                    topLeft = Offset(w * 0.37f, h * 0.35f),
-                    size = Size(w * 0.16f, h * 0.13f)
+                    topLeft = Offset(w * 0.585f, h * 0.340f),
+                    size = Size(w * 0.140f, h * 0.145f)
+                )
+                drawArc(
+                    color = darkBrown,
+                    startAngle = 195f,
+                    sweepAngle = 150f,
+                    useCenter = false,
+                    topLeft = Offset(w * 0.595f, h * 0.382f),
+                    size = Size(w * 0.112f, h * 0.075f),
+                    style = Stroke(width = w * 0.023f, cap = StrokeCap.Round)
+                )
+            }
+            if (rig.expression == MascotExpression.SLEEP) {
+                drawOval(
+                    color = faceCream,
+                    topLeft = Offset(w * 0.385f, h * 0.365f),
+                    size = Size(w * 0.155f, h * 0.125f)
                 )
                 drawArc(
                     color = darkBrown,
                     startAngle = 15f,
                     sweepAngle = 150f,
                     useCenter = false,
-                    topLeft = Offset(w * 0.39f, h * 0.39f),
-                    size = Size(w * 0.12f, h * 0.06f),
+                    topLeft = Offset(w * 0.402f, h * 0.405f),
+                    size = Size(w * 0.122f, h * 0.060f),
                     style = Stroke(width = w * 0.022f, cap = StrokeCap.Round)
                 )
             }
@@ -153,20 +174,20 @@ internal fun DrawScope.drawExpressionOverlay(
         MascotExpression.SAD -> {
             drawOval(
                 color = Color(0xFF60A5FA).copy(alpha = 0.78f),
-                topLeft = Offset(w * 0.67f, h * 0.45f),
-                size = Size(w * 0.045f, h * 0.065f)
+                topLeft = Offset(w * 0.675f, h * 0.455f),
+                size = Size(w * 0.044f, h * 0.062f)
             )
         }
         MascotExpression.SURPRISE -> {
             drawCircle(
-                color = darkBrown.copy(alpha = 0.85f),
+                color = darkBrown.copy(alpha = 0.86f),
                 radius = w * 0.042f,
-                center = Offset(w * 0.635f, h * 0.415f)
+                center = Offset(w * 0.640f, h * 0.415f)
             )
             drawCircle(
                 color = Color.White,
                 radius = w * 0.015f,
-                center = Offset(w * 0.648f, h * 0.402f)
+                center = Offset(w * 0.652f, h * 0.402f)
             )
         }
         else -> Unit
@@ -189,27 +210,46 @@ internal fun DrawScope.drawRigAnchoredCosmeticLayer(
     val w = size.width
     val h = size.height
 
-    if (assetBitmap != null) {
+    if (assetBitmap != null && assetBitmap.width > 0 && assetBitmap.height > 0) {
+        val isLeaf = slot == EquipmentSlot.HEADWEAR &&
+            (item.itemId == CharacterIdentity.DEFAULT_HEADWEAR_ID || "SPROUT_LEAF" in item.compatibilityTags)
+        val isCompactNeck = slot == EquipmentSlot.NECK &&
+            (item.itemId == "acc_neck_002" || "BOWTIE" in item.compatibilityTags || "MEDAL" in item.compatibilityTags)
+        val isSleeved = slot == EquipmentSlot.OUTFIT && EquipmentCompatibilityService.isSleevedOutfit(item)
+
         val (boxW, boxH, yAdjust) = when (slot) {
-            EquipmentSlot.OUTFIT -> Triple(w * 0.68f, h * 0.50f, h * 0.02f)
-            EquipmentSlot.HEADWEAR -> Triple(w * 0.48f, h * 0.42f, -h * 0.01f)
-            EquipmentSlot.FACE -> Triple(w * 0.40f, h * 0.25f, 0f)
-            EquipmentSlot.NECK -> Triple(w * 0.44f, h * 0.34f, h * 0.03f)
-            EquipmentSlot.BACK -> Triple(w * 0.44f, h * 0.46f, 0f)
+            EquipmentSlot.OUTFIT -> if (isSleeved) {
+                Triple(w * 0.64f, h * 0.44f, -h * 0.004f)
+            } else {
+                Triple(w * 0.59f, h * 0.42f, 0f)
+            }
+            EquipmentSlot.HEADWEAR -> if (isLeaf) {
+                Triple(w * 0.215f, h * 0.215f, 0f)
+            } else {
+                Triple(w * 0.44f, h * 0.34f, 0f)
+            }
+            EquipmentSlot.FACE -> Triple(w * 0.36f, h * 0.22f, 0f)
+            EquipmentSlot.NECK -> if (isCompactNeck) {
+                Triple(w * 0.22f, h * 0.16f, h * 0.020f)
+            } else {
+                Triple(w * 0.41f, h * 0.34f, h * 0.095f)
+            }
+            EquipmentSlot.BACK -> Triple(w * 0.43f, h * 0.45f, 0f)
             EquipmentSlot.HANDHELD -> Triple(w * 0.34f, h * 0.34f, 0f)
-            EquipmentSlot.BODY_ACCESSORY -> Triple(w * 0.42f, h * 0.32f, 0f)
+            EquipmentSlot.BODY_ACCESSORY -> Triple(w * 0.42f, h * 0.30f, 0f)
             EquipmentSlot.AURA -> Triple(w * 1.04f, h * 1.04f, 0f)
             EquipmentSlot.TRAIL -> Triple(w * 0.90f, h * 0.34f, 0f)
             EquipmentSlot.EMOTE -> Triple(w * 0.28f, h * 0.28f, 0f)
             else -> Triple(w * 0.40f, h * 0.40f, 0f)
         }
+        val extraRotDeg = if (slot == EquipmentSlot.FACE) -5f else 0f
         val cx = anchor.xPx
         val cy = anchor.yPx + yAdjust
         val left = (cx - boxW * 0.5f).roundToInt()
         val top = (cy - boxH * 0.5f).roundToInt()
-        val alpha = if (slot == EquipmentSlot.AURA || slot == EquipmentSlot.TRAIL) 0.78f else 0.96f
+        val alpha = if (slot == EquipmentSlot.AURA || slot == EquipmentSlot.TRAIL) 0.78f else 0.98f
 
-        rotate(degrees = anchor.rotationDeg, pivot = Offset(cx, cy)) {
+        rotate(degrees = anchor.rotationDeg + extraRotDeg, pivot = Offset(cx, cy)) {
             drawImage(
                 image = assetBitmap,
                 dstOffset = IntOffset(left, top),
@@ -220,7 +260,7 @@ internal fun DrawScope.drawRigAnchoredCosmeticLayer(
         return
     }
 
-    // Rig-anchored stylized vector rendering for GENERATION_PENDING items so all 200 mascot wearables look distinct
+    // Rig-anchored stylized vector rendering for GENERATION_PENDING items so all 201 mascot wearables look distinct
     rotate(degrees = anchor.rotationDeg, pivot = Offset(anchor.xPx, anchor.yPx)) {
         drawStylizedPendingEquipment(
             slot = slot,

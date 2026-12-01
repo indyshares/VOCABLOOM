@@ -19,6 +19,7 @@ import com.example.domain.model.RestoreStrategy
 import com.example.domain.model.ReviewRating
 import com.example.domain.model.SessionFilter
 import com.example.domain.model.AmbientSoundId
+import com.example.domain.model.GraphicsProfileMode
 import com.example.domain.model.MotionQuality
 import com.example.domain.model.ThemeMode
 import com.example.domain.model.UpdateCheckState
@@ -122,6 +123,7 @@ interface SettingsRepository {
     suspend fun setActiveAmbientSound(sound: AmbientSoundId)
     suspend fun setActiveSoundPackId(packId: String)
     suspend fun setMotionQuality(quality: MotionQuality)
+    suspend fun setGraphicsProfileMode(mode: GraphicsProfileMode)
     suspend fun setLastUpdateCheckMs(timestampMs: Long)
     suspend fun recordContinueLearning(modeRoute: String, wordbookId: String?, lastWordLemma: String?)
 }

@@ -36,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.graphics.GraphicsShaderCompat
 import com.example.data.mascot.rememberMascotAssetImage
 import com.example.domain.logic.CharacterAnimationEngine
 import com.example.domain.logic.CharacterRig
@@ -69,6 +71,7 @@ import com.example.domain.model.CosmeticItem
 import com.example.domain.model.EquipmentSlot
 import com.example.domain.model.MascotAnimationState
 import com.example.domain.model.MascotMood
+import com.example.domain.model.MascotStageMode
 import com.example.domain.model.MotionQuality
 import com.example.ui.theme.ClayTheme
 import kotlinx.coroutines.delay
@@ -109,9 +112,11 @@ fun VocabloomAnimatedMascot(
     onTap: (() -> Unit)? = null,
     listenToReactionBus: Boolean = false,
     showStateBadge: Boolean = true,
+    stageMode: MascotStageMode = MascotStageMode.CIRCULAR_BADGE,
     modifier: Modifier = Modifier
 ) {
     val c = ClayTheme.colors
+    val gfx = ClayTheme.graphics
     var tapBounce by remember { mutableStateOf(false) }
 
     val animEngine = remember { CharacterAnimationEngine(animationState) }
@@ -130,19 +135,17 @@ fun VocabloomAnimatedMascot(
         }
     }
 
-    LaunchedEffect(activeState, listenToReactionBus) {
-        if (listenToReactionBus && activeState != animationState) {
-            delay(220L)
+    LaunchedEffect(activeState, animationState) {
+        if (activeState != animationState) {
+            delay(260L)
             activeState = animEngine.tick()
         }
     }
 
     LaunchedEffect(tapBounce) {
         if (tapBounce) {
-            if (listenToReactionBus) {
-                activeState = animEngine.triggerReaction(MascotAnimationState.WAVE)
-            }
-            delay(280L)
+            activeState = animEngine.triggerReaction(MascotAnimationState.WAVE)
+            delay(320L)
             tapBounce = false
         }
     }
@@ -150,29 +153,29 @@ fun VocabloomAnimatedMascot(
     val reduceMotion = motionQuality == MotionQuality.REDUCE_MOTION
     val particleBuffer = remember { PooledParticleRingBuffer(maxCapacity = 24) }
 
+    val cycleDurationMs = when (activeState) {
+        MascotAnimationState.CELEBRATE,
+        MascotAnimationState.LEVEL_UP,
+        MascotAnimationState.RANK_UP -> 1150
+        MascotAnimationState.WALKING,
+        MascotAnimationState.DANCE -> 950
+        MascotAnimationState.JUMP -> 900
+        MascotAnimationState.SLEEP -> 3200
+        else -> 2200
+    }
+
+    // Hold State<Float> without `by` delegation so reading `.value` stays strictly inside DrawScope
+    // (eliminates 60fps Composable recomposition & RenderNode invalidation churn on Adreno/Mali/PowerVR).
     val infinite = rememberInfiniteTransition(label = "mascotAnim")
-    val phase by infinite.animateFloat(
+    val phaseState: State<Float> = infinite.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = when (activeState) {
-                    MascotAnimationState.CELEBRATE,
-                    MascotAnimationState.LEVEL_UP,
-                    MascotAnimationState.RANK_UP -> 1150
-                    MascotAnimationState.WALKING,
-                    MascotAnimationState.DANCE -> 950
-                    MascotAnimationState.JUMP -> 900
-                    MascotAnimationState.SLEEP -> 3200
-                    else -> 2200
-                },
-                easing = LinearEasing
-            ),
+            animation = tween(durationMillis = cycleDurationMs, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "phase"
     )
-    val effectivePhase = if (reduceMotion) 0.15f else phase
 
     val targetScale = when {
         tapBounce && !reduceMotion -> 1.09f
@@ -181,7 +184,7 @@ fun VocabloomAnimatedMascot(
         activeState == MascotAnimationState.SAD -> 0.96f
         else -> 1f
     }
-    val animatedScale by animateFloatAsState(
+    val scaleState: State<Float> = animateFloatAsState(
         targetValue = targetScale,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "tapScale"
@@ -190,26 +193,20 @@ fun VocabloomAnimatedMascot(
     val frameItem = equippedCosmetics[EquipmentSlot.PROFILE_FRAME]
     val auraItem = equippedCosmetics[EquipmentSlot.AURA] ?: equippedCosmetics[EquipmentSlot.TRAIL]
     val outfitItem = equippedCosmetics[EquipmentSlot.OUTFIT]
-    val neckItem = equippedCosmetics[EquipmentSlot.NECK]
-    val backItem = equippedCosmetics[EquipmentSlot.BACK]
 
-    val isStarterSpriteMode = outfitItem == null &&
-        neckItem?.itemId == CharacterIdentity.DEFAULT_NECK_ID &&
-        backItem?.itemId == CharacterIdentity.DEFAULT_BACK_ID
-
-    val (sheetId, sheetFrameIndex) = remember(activeState, effectivePhase) {
-        CharacterAnimationEngine.resolveSpriteSheetFrame(activeState, effectivePhase)
-    }
-    val sheetPath = if (sheetId == "anim_reactions_4x3") {
-        "character/animations/anim_reactions_4x3.png"
+    // Request target-sized textures matching stage mode & active GPU profile
+    val targetLayerDimPx = if (stageMode == MascotStageMode.FULL_BODY_STAGE) {
+        gfx.maxMascotLayerDimPx
     } else {
-        "character/animations/anim_idle_4x3.png"
+        gfx.maxThumbnailDimPx.coerceAtLeast(192).coerceAtMost(gfx.maxMascotLayerDimPx)
     }
 
-    // Lazily load only the active base/sheet & equipped PNG assets via LRU cache
-    val sheetBitmap = if (isStarterSpriteMode) rememberMascotAssetImage(sheetPath) else null
-    val baseCleanBitmap = if (!isStarterSpriteMode) rememberMascotAssetImage("character/base/base_clean.png") else null
-    val leafBitmap = if (!isStarterSpriteMode) rememberMascotAssetImage("character/base/part_leaf.png") else null
+    val torsoHeadBitmap = rememberMascotAssetImage("character/base/part_torso_head.png", targetLayerDimPx)
+    val leftWingBitmap = rememberMascotAssetImage("character/base/part_left_wing.png", targetLayerDimPx)
+    val rightWingBitmap = rememberMascotAssetImage("character/base/part_right_wing.png", targetLayerDimPx)
+    val feetBitmap = rememberMascotAssetImage("character/base/part_feet.png", targetLayerDimPx)
+    val blinkEyesBitmap = rememberMascotAssetImage("character/base/part_eyes_blink.png", targetLayerDimPx)
+    val baseCleanBitmap = rememberMascotAssetImage("character/base/base_clean.png", targetLayerDimPx)
 
     val renderStack = remember(equippedCosmetics) {
         EquipmentCompatibilityService.buildSortedRenderStack(equippedCosmetics)
@@ -218,15 +215,18 @@ fun VocabloomAnimatedMascot(
         EquipmentCompatibilityService.shouldHideLeafSprout(equippedCosmetics)
     }
 
-    // Load cached bitmaps for any equipped slot with verified raster PNG
-    val equippedBitmaps = HashMap<EquipmentSlot, ImageBitmap?>()
+    val equippedBitmaps = remember(renderStack) {
+        HashMap<EquipmentSlot, ImageBitmap?>(renderStack.size)
+    }
     for (entry in renderStack) {
         val slot = entry.slot ?: continue
         val item = entry.item ?: continue
         val resolvedPath = if (item.productionStatus.hasVerifiedRasterAsset()) {
             item.assetReference
         } else null
-        equippedBitmaps[slot] = if (resolvedPath != null) rememberMascotAssetImage(resolvedPath) else null
+        equippedBitmaps[slot] = if (resolvedPath != null) {
+            rememberMascotAssetImage(resolvedPath, targetLayerDimPx)
+        } else null
     }
 
     val ringColor = when {
@@ -243,188 +243,96 @@ fun VocabloomAnimatedMascot(
     val bgTint = outfitItem?.let { parseHexColorOrDefault(it.secondaryHex, c.surfaceElevated).copy(alpha = 0.25f) }
         ?: c.surfaceElevated
 
-    Box(
-        modifier = modifier.size(size + 14.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        // 1. Outer Aura Glow & Pooled Particle Ring
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val cx = this.size.width * 0.5f
-            val cy = this.size.height * 0.5f
-            val baseR = minOf(this.size.width, this.size.height) * 0.44f
-
-            if (auraItem != null ||
-                activeState == MascotAnimationState.LEVEL_UP ||
-                activeState == MascotAnimationState.RANK_UP ||
-                activeState == MascotAnimationState.CELEBRATE
-            ) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(auraColor.copy(alpha = 0.28f), Color.Transparent),
-                        center = Offset(cx, cy),
-                        radius = baseR * 1.18f
-                    ),
-                    radius = baseR * 1.18f,
-                    center = Offset(cx, cy)
-                )
+    val hasResolvedBase = torsoHeadBitmap != null || baseCleanBitmap != null
+    val tapModifier = remember(onTap) {
+        if (onTap != null) {
+            Modifier.clickable {
+                tapBounce = true
+                onTap()
             }
-
-            val requestedParticles = when {
-                activeState == MascotAnimationState.RANK_UP -> 12
-                activeState == MascotAnimationState.LEVEL_UP -> 10
-                activeState == MascotAnimationState.CELEBRATE -> 8
-                auraItem != null -> 6
-                else -> 0
-            }
-            if (requestedParticles > 0) {
-                val particles = particleBuffer.activeParticlesFor(motionQuality, requestedParticles)
-                val rotOffset = effectivePhase * 2.0 * PI
-                for (p in particles) {
-                    val angle = p.angleRad + rotOffset
-                    val px = cx + (baseR * p.radiusScale * cos(angle)).toFloat()
-                    val py = cy + (baseR * p.radiusScale * sin(angle)).toFloat()
-                    drawCircle(
-                        color = auraColor.copy(alpha = p.alpha),
-                        radius = this.size.minDimension * p.sizeRatio,
-                        center = Offset(px, py)
-                    )
-                }
-            }
+        } else {
+            Modifier
         }
+    }
 
-        // 2. Main Layered Character Stage
-        Surface(
-            shape = CircleShape,
-            color = bgTint,
-            border = BorderStroke(if (frameItem != null) 3.5.dp else 2.5.dp, ringColor.copy(alpha = 0.88f)),
-            modifier = Modifier
-                .size(size)
-                .graphicsLayer {
-                    scaleX = animatedScale
-                    scaleY = animatedScale
-                }
-                .shadow(
-                    elevation = 7.dp,
-                    shape = CircleShape,
-                    ambientColor = c.ambientShadow,
-                    spotColor = c.ambientShadow
-                )
-                .clip(CircleShape)
-                .then(
-                    if (onTap != null) {
-                        Modifier.clickable {
-                            tapBounce = true
-                            onTap()
-                        }
-                    } else {
-                        Modifier
-                    }
-                )
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                val hasResolvedBase = if (isStarterSpriteMode) sheetBitmap != null else baseCleanBitmap != null
-                if (!hasResolvedBase) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_game_mascot),
-                        contentDescription = stringResource(id = R.string.cd_mascot),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(3.dp)
-                    )
-                }
-
-                Canvas(
+    val stageContent: @Composable () -> Unit = {
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (!hasResolvedBase) {
+                Image(
+                    painter = painterResource(id = R.drawable.img_game_mascot),
+                    contentDescription = stringResource(id = R.string.cd_mascot),
+                    contentScale = if (stageMode == MascotStageMode.FULL_BODY_STAGE) ContentScale.Fit else ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
-                        .alpha(
-                            when (activeState) {
-                                MascotAnimationState.SLEEP -> 0.88f
-                                MascotAnimationState.SAD -> 0.92f
-                                else -> 1f
-                            }
-                        )
-                ) {
-                    val w = this.size.width
-                    val h = this.size.height
-                    val rig = CharacterRig.solve(
-                        state = activeState,
-                        phase = effectivePhase,
-                        canvasWidth = w,
-                        canvasHeight = h,
-                        motionQuality = motionQuality
-                    )
+                        .padding(3.dp)
+                )
+            }
 
-                    // Ground shadow proportional to jump height
-                    val shadowW = w * 0.44f * rig.shadowScale
-                    val shadowH = h * 0.085f * rig.shadowScale
-                    drawOval(
-                        color = Color.Black.copy(alpha = 0.14f),
-                        topLeft = Offset(w * 0.5f - shadowW * 0.5f, h * 0.88f - shadowH * 0.5f),
-                        size = Size(shadowW, shadowH)
-                    )
-
-                    if (isStarterSpriteMode && sheetBitmap != null) {
-                        // Behind-body layers
-                        for (entry in renderStack) {
-                            val slot = entry.slot ?: continue
-                            if (entry.zOrder < CharacterLayerId.BODY_BASE.zOrder &&
-                                slot != EquipmentSlot.BACK
-                            ) {
-                                drawRigAnchoredCosmeticLayer(
-                                    entry = entry,
-                                    anchor = rig.anchor(entry.anchorId),
-                                    rig = rig,
-                                    assetBitmap = equippedBitmaps[slot],
-                                    reduceMotion = reduceMotion,
-                                    fallbackPrimary = c.primary,
-                                    fallbackSecondary = c.secondary
-                                )
-                            }
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .alpha(
+                        when (activeState) {
+                            MascotAnimationState.SLEEP -> 0.88f
+                            MascotAnimationState.SAD -> 0.92f
+                            else -> 1f
                         }
+                    )
+            ) {
+                val effectivePhase = if (reduceMotion) {
+                    0.15f
+                } else {
+                    GraphicsShaderCompat.quantizeAnimationPhase(
+                        rawPhase = phaseState.value,
+                        stepFps = gfx.stepAnimationFps,
+                        cycleDurationMs = cycleDurationMs
+                    )
+                }
 
-                        // Packed animated sprite sheet frame
-                        drawSpriteSheetFrame(
-                            sheet = sheetBitmap,
-                            frameIndex = sheetFrameIndex,
-                            cols = 4,
-                            rows = 3,
-                            rig = rig,
-                            alpha = 1f
-                        )
+                val w = this.size.width
+                val h = this.size.height
+                val rig = CharacterRig.solve(
+                    state = activeState,
+                    phase = effectivePhase,
+                    canvasWidth = w,
+                    canvasHeight = h,
+                    motionQuality = motionQuality
+                )
 
-                        // Overlays above canonical starter scarf & backpack
-                        for (entry in renderStack) {
-                            val slot = entry.slot ?: continue
-                            if (slot == EquipmentSlot.HEADWEAR ||
-                                slot == EquipmentSlot.FACE ||
-                                slot == EquipmentSlot.BODY_ACCESSORY ||
-                                slot == EquipmentSlot.HANDHELD ||
-                                slot == EquipmentSlot.EMOTE
-                            ) {
-                                drawRigAnchoredCosmeticLayer(
-                                    entry = entry,
-                                    anchor = rig.anchor(entry.anchorId),
+                val shadowW = w * (if (stageMode == MascotStageMode.FULL_BODY_STAGE) 0.50f else 0.44f) * rig.shadowScale
+                val shadowH = h * (if (stageMode == MascotStageMode.FULL_BODY_STAGE) 0.095f else 0.085f) * rig.shadowScale
+                val shadowAlpha = if (stageMode == MascotStageMode.FULL_BODY_STAGE) 0.22f else 0.14f
+                drawOval(
+                    color = Color.Black.copy(alpha = shadowAlpha),
+                    topLeft = Offset(w * 0.5f - shadowW * 0.5f, h * 0.89f - shadowH * 0.5f),
+                    size = Size(shadowW, shadowH)
+                )
+
+                if (hasResolvedBase) {
+                    for (entry in renderStack) {
+                        when {
+                            entry.layerId == CharacterLayerId.WINGS_BASE || entry.layerId == CharacterLayerId.ARMS_BASE -> {
+                                drawModularWings(
+                                    leftWing = leftWingBitmap,
+                                    rightWing = rightWingBitmap,
                                     rig = rig,
-                                    assetBitmap = equippedBitmaps[slot],
-                                    reduceMotion = reduceMotion,
-                                    fallbackPrimary = c.primary,
-                                    fallbackSecondary = c.secondary
-                                )
-                            }
-                        }
-                    } else if (baseCleanBitmap != null) {
-                        // Full modular Z-sorted character composition around base_clean.png
-                        for (entry in renderStack) {
-                            if (entry.layerId == CharacterLayerId.BODY_BASE) {
-                                drawBaseCleanWithParts(
-                                    baseClean = baseCleanBitmap,
-                                    leafPart = leafBitmap,
-                                    rig = rig,
-                                    hideLeaf = hideLeaf,
                                     alpha = 1f
                                 )
-                            } else if (entry.slot != null) {
+                            }
+                            entry.layerId == CharacterLayerId.BODY_BASE -> {
+                                drawModularBodyAndHead(
+                                    torsoHead = torsoHeadBitmap,
+                                    feetPart = feetBitmap,
+                                    blinkEyesPart = blinkEyesBitmap,
+                                    baseCleanFallback = baseCleanBitmap,
+                                    rig = rig,
+                                    alpha = 1f
+                                )
+                            }
+                            entry.slot != null -> {
+                                if (hideLeaf && entry.slot == EquipmentSlot.HEADWEAR && entry.item?.itemId == CharacterIdentity.DEFAULT_HEADWEAR_ID) {
+                                    continue
+                                }
                                 drawRigAnchoredCosmeticLayer(
                                     entry = entry,
                                     anchor = rig.anchor(entry.anchorId),
@@ -438,6 +346,113 @@ fun VocabloomAnimatedMascot(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    val outerBoxSize = if (stageMode == MascotStageMode.FULL_BODY_STAGE) size else size + 14.dp
+    Box(
+        modifier = modifier.size(outerBoxSize),
+        contentAlignment = Alignment.Center
+    ) {
+        // 1. Outer Aura Glow & Pooled Particle Ring (draw-phase only)
+        val hasAuraOrBurst = auraItem != null ||
+            activeState == MascotAnimationState.LEVEL_UP ||
+            activeState == MascotAnimationState.RANK_UP ||
+            activeState == MascotAnimationState.CELEBRATE
+        if (hasAuraOrBurst && (gfx.enableOuterAuraGlow || gfx.maxParticles > 0)) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val effectivePhase = if (reduceMotion) {
+                    0.15f
+                } else {
+                    GraphicsShaderCompat.quantizeAnimationPhase(
+                        rawPhase = phaseState.value,
+                        stepFps = gfx.stepAnimationFps,
+                        cycleDurationMs = cycleDurationMs
+                    )
+                }
+                val cx = this.size.width * 0.5f
+                val cy = this.size.height * 0.5f
+                val baseR = minOf(this.size.width, this.size.height) * 0.44f
+
+                if (gfx.enableOuterAuraGlow) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(auraColor.copy(alpha = 0.28f), Color.Transparent),
+                            center = Offset(cx, cy),
+                            radius = baseR * 1.18f
+                        ),
+                        radius = baseR * 1.18f,
+                        center = Offset(cx, cy)
+                    )
+                }
+
+                val requestedParticles = when {
+                    activeState == MascotAnimationState.RANK_UP -> 12
+                    activeState == MascotAnimationState.LEVEL_UP -> 10
+                    activeState == MascotAnimationState.CELEBRATE -> 8
+                    auraItem != null -> 6
+                    else -> 0
+                }.coerceAtMost(gfx.maxParticles)
+
+                if (requestedParticles > 0) {
+                    val particles = particleBuffer.activeParticlesFor(motionQuality, requestedParticles)
+                    val rotOffset = effectivePhase * 2.0 * PI
+                    for (p in particles) {
+                        val angle = p.angleRad + rotOffset
+                        val px = cx + (baseR * p.radiusScale * cos(angle)).toFloat()
+                        val py = cy + (baseR * p.radiusScale * sin(angle)).toFloat()
+                        drawCircle(
+                            color = auraColor.copy(alpha = p.alpha),
+                            radius = this.size.minDimension * p.sizeRatio,
+                            center = Offset(px, py)
+                        )
+                    }
+                }
+            }
+        }
+
+        // 2. Main Layered Character Stage
+        if (stageMode == MascotStageMode.FULL_BODY_STAGE) {
+            Box(
+                modifier = Modifier
+                    .size(size)
+                    .graphicsLayer {
+                        val s = scaleState.value
+                        scaleX = s
+                        scaleY = s
+                    }
+                    .then(tapModifier)
+            ) {
+                stageContent()
+            }
+        } else {
+            val badgeShadowModifier = if (gfx.enableHardwareShadows) {
+                Modifier.shadow(
+                    elevation = 7.dp,
+                    shape = CircleShape,
+                    ambientColor = c.ambientShadow,
+                    spotColor = c.ambientShadow
+                )
+            } else {
+                Modifier
+            }
+            Surface(
+                shape = CircleShape,
+                color = bgTint,
+                border = BorderStroke(if (frameItem != null) 3.5.dp else 2.5.dp, ringColor.copy(alpha = 0.88f)),
+                modifier = Modifier
+                    .size(size)
+                    .graphicsLayer {
+                        val s = scaleState.value
+                        scaleX = s
+                        scaleY = s
+                    }
+                    .then(badgeShadowModifier)
+                    .clip(CircleShape)
+                    .then(tapModifier)
+            ) {
+                stageContent()
             }
         }
 
@@ -463,6 +478,11 @@ fun VocabloomAnimatedMascot(
                 MascotAnimationState.WRONG, MascotAnimationState.SAD -> c.error
                 else -> ringColor
             }
+            val miniShadow = if (gfx.enableHardwareShadows) {
+                Modifier.shadow(3.dp, CircleShape, ambientColor = c.ambientShadow, spotColor = c.ambientShadow)
+            } else {
+                Modifier
+            }
             Surface(
                 shape = CircleShape,
                 color = badgeBg,
@@ -471,7 +491,7 @@ fun VocabloomAnimatedMascot(
                     .align(Alignment.BottomEnd)
                     .offset(x = (-2).dp, y = (-2).dp)
                     .size((size * 0.28f).coerceIn(20.dp, 28.dp))
-                    .shadow(3.dp, CircleShape, ambientColor = c.ambientShadow, spotColor = c.ambientShadow)
+                    .then(miniShadow)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(

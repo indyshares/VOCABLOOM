@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "character_id": "VOCABLOOM_MASCOT_001",
   "name_th": "น้องนกฮูก VOCABLOOM",
   "name_en": "Vocabloom Owl",
@@ -16,7 +16,7 @@
     "primary_orange": "#F59E3D",
     "primary_highlight": "#FFC56E",
     "primary_shadow": "#D67624",
-    "face_cream": "#FFF3E2",
+    "face_cream": "#FCF0E3",
     "belly_cream": "#F7DEC4",
     "lineart_brown": "#4A2312",
     "leaf_green": "#5F8D37",
@@ -26,6 +26,7 @@
     "starter_scarf_coral": "#EE5A28"
   },
   "default_equipment": {
+    "HEADWEAR": "acc_head_leaf",
     "NECK": "acc_neck_001",
     "BACK": "acc_back_001",
     "OUTFIT": "cos_outfit_001"
@@ -110,8 +111,8 @@
       "description": "Canonical reference silhouette with starter scarf & backpack",
       "has_alpha": true,
       "production_status": "PRODUCTION_READY",
-      "size_bytes": 180819,
-      "sha256": "38c5fdb436009cd2cb89ce5a78fd5c08046d82e4866b83ea920c3504b9d3eaca"
+      "size_bytes": 148622,
+      "sha256": "d09ccd6f7e14a3a8ad02b8140969d2216b119851750921247e35cf9630e8eb33"
     },
     {
       "asset_id": "base_clean",
@@ -122,8 +123,8 @@
       "description": "Clean unclad front/3-4 base owl body for outfit & accessory layering",
       "has_alpha": true,
       "production_status": "PRODUCTION_READY",
-      "size_bytes": 163834,
-      "sha256": "f25e4fedfa559520609f95846b59920a855da018ccbb8004fa2bb93f95163e7c"
+      "size_bytes": 122185,
+      "sha256": "7da43a925f642361774a5ad5ae2848e023f3136226fafc3e74f985065a9537e1"
     },
     {
       "asset_id": "view_three_quarter",
@@ -134,8 +135,8 @@
       "description": "Three-quarter right-facing clean turnaround view",
       "has_alpha": true,
       "production_status": "PRODUCTION_READY",
-      "size_bytes": 200944,
-      "sha256": "9f3cc3cec9db96c2193136ecb2031664905e62d7291926952808616ea7c95cc9"
+      "size_bytes": 248108,
+      "sha256": "881fc3d835c347dee3116e30876630f2f9e9d30f164add7b88932b0eaca7dac3"
     },
     {
       "asset_id": "view_side",
@@ -146,8 +147,8 @@
       "description": "Side profile clean turnaround view",
       "has_alpha": true,
       "production_status": "PRODUCTION_READY",
-      "size_bytes": 174992,
-      "sha256": "e442f404dd83bc4d7aa6d1ced166eb799cd55c7c2fadd617dd61f15212c611b2"
+      "size_bytes": 209224,
+      "sha256": "e13bb319e18d980755bcceabfcf604d66de4eab61e9dcfaa15b8c412151809d9"
     },
     {
       "asset_id": "view_back",
@@ -158,44 +159,56 @@
       "description": "Back clean turnaround view showing plumage and tail base",
       "has_alpha": true,
       "production_status": "PRODUCTION_READY",
-      "size_bytes": 157998,
-      "sha256": "fe57045ebbdc948e451df39302804251e97b622bdabbb96e49b06a6f7971f706"
+      "size_bytes": 178043,
+      "sha256": "ca964aee0b70f6905605de40c1dfb2f3703e102e0c2e247f0aee6f75ec071e30"
+    },
+    {
+      "asset_id": "part_torso_head",
+      "role": "modular_part",
+      "path": "character/base/part_torso_head.png",
+      "width": 512,
+      "height": 512,
+      "description": "Clean equipment-free owl head and torso separated from wings and feet for layered animation",
+      "has_alpha": true,
+      "production_status": "PRODUCTION_READY",
+      "size_bytes": 112584,
+      "sha256": "da17374e4c13ac2f4a21180933a4ea53d3086550f8f1a958fc5f76ab93ce35a0"
     },
     {
       "asset_id": "part_left_wing",
       "role": "modular_part",
       "path": "character/base/part_left_wing.png",
-      "width": 256,
-      "height": 256,
+      "width": 512,
+      "height": 512,
       "description": "Rigged left flipper-wing sprite",
       "has_alpha": true,
       "production_status": "PRODUCTION_READY",
-      "size_bytes": 44454,
-      "sha256": "b9339f7d1b4b8d985dfc9c4736c044a86096c5a3d324236b88e59624dde3f58a"
+      "size_bytes": 19170,
+      "sha256": "627ea7bc72bf6bfb52857f9299e5e4e1e782f6c76c099bddf884aefb424f60e8"
     },
     {
       "asset_id": "part_right_wing",
       "role": "modular_part",
       "path": "character/base/part_right_wing.png",
-      "width": 256,
-      "height": 256,
+      "width": 512,
+      "height": 512,
       "description": "Rigged right flipper-wing sprite",
       "has_alpha": true,
       "production_status": "PRODUCTION_READY",
-      "size_bytes": 44129,
-      "sha256": "8fc86d76110684a71b2e6027104ed38c05e4213e23612867e50b9a1428a615cf"
+      "size_bytes": 26817,
+      "sha256": "8df165f484ccc93b13a2cf576b5c4a1195017eba4e9de6c32da7794e525ddd09"
     },
     {
       "asset_id": "part_feet",
       "role": "modular_part",
       "path": "character/base/part_feet.png",
-      "width": 256,
-      "height": 256,
+      "width": 512,
+      "height": 512,
       "description": "Rigged two-toed orange feet sprite",
       "has_alpha": true,
       "production_status": "PRODUCTION_READY",
-      "size_bytes": 29631,
-      "sha256": "23525928c5b1e3638dae4fd6cbe823ad4147bcf28578ec8fb911178b29b4eb0c"
+      "size_bytes": 9581,
+      "sha256": "5dd8f04585b3d94b5fb76e210fc231af43304418e9d7f4b19e59fa69e00b1c98"
     },
     {
       "asset_id": "part_leaf",
@@ -213,13 +226,24 @@
       "asset_id": "part_eyes_blink",
       "role": "expression_part",
       "path": "character/base/part_eyes_blink.png",
-      "width": 256,
-      "height": 256,
+      "width": 512,
+      "height": 512,
       "description": "Closed curved blinking eye arc overlay",
       "has_alpha": true,
       "production_status": "PRODUCTION_READY",
-      "size_bytes": 8636,
-      "sha256": "287b47ebac1cd08282d4fc2da612d5ae9ce70c5987b1946d9c83258f766772bf"
+      "size_bytes": 3317,
+      "sha256": "056ca9aae18848b3abd882e8ce8f8037b3b3bf59686494efb664c32c5c248dae"
     }
-  ]
+  ],
+  "dressing_room": {
+    "light_backdrop": "character/dressing_room/room_day.jpg",
+    "dark_backdrop": "character/dressing_room/room_night.jpg",
+    "stage_mode": "FULL_BODY_STAGE",
+    "hotspots": [
+      "wardrobe_outfits",
+      "shelves_accessories",
+      "vanity_mirror_zoom",
+      "mascot_stage_interact"
+    ]
+  }
 }

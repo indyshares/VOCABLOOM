@@ -7,6 +7,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.domain.model.GraphicsProfile
+import com.example.domain.model.GraphicsRuntimeConfig
 
 @Immutable
 data class ClayColors(
@@ -139,11 +141,18 @@ val DarkClayColors = ClayColors(
 )
 
 val LocalClayColors = staticCompositionLocalOf { LightClayColors }
+val LocalGraphicsRuntimeConfig = staticCompositionLocalOf {
+    GraphicsRuntimeConfig.forProfile(GraphicsProfile.HIGH)
+}
 
 object ClayTheme {
     val colors: ClayColors
         @Composable
         get() = LocalClayColors.current
+
+    val graphics: GraphicsRuntimeConfig
+        @Composable
+        get() = LocalGraphicsRuntimeConfig.current
 }
 
 object ClaySpacing {

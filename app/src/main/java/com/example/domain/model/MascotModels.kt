@@ -7,8 +7,14 @@ object CharacterIdentity {
     const val CHARACTER_ID = "VOCABLOOM_MASCOT_001"
     const val LOGICAL_CANVAS_SIZE = 512f
     const val DEFAULT_OUTFIT_ID = "cos_outfit_001"
+    const val DEFAULT_HEADWEAR_ID = "acc_head_leaf"
     const val DEFAULT_NECK_ID = "acc_neck_001"
     const val DEFAULT_BACK_ID = "acc_back_001"
+}
+
+enum class MascotStageMode {
+    CIRCULAR_BADGE,
+    FULL_BODY_STAGE
 }
 
 enum class CharacterAnchorId(val key: String, val parentBone: String) {
@@ -95,7 +101,11 @@ data class RigTransformState(
     val leafRotationDeg: Float,
     val shadowScale: Float,
     val expression: MascotExpression,
-    val anchors: Map<CharacterAnchorId, AnchorTransform>
+    val anchors: Map<CharacterAnchorId, AnchorTransform>,
+    val leftWingRotDeg: Float = 0f,
+    val rightWingRotDeg: Float = 0f,
+    val leftFootOffsetY: Float = 0f,
+    val rightFootOffsetY: Float = 0f
 ) {
     fun anchor(id: CharacterAnchorId): AnchorTransform =
         anchors[id] ?: AnchorTransform(id, canvasWidth * 0.5f, canvasHeight * 0.5f, 0f, 1f)

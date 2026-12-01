@@ -23,7 +23,13 @@ import com.example.data.repository.SettingsRepositoryImpl
 import com.example.data.repository.SoundAcademyRepository
 import com.example.data.repository.SourceGamePackageManager
 import com.example.data.repository.VocabularyRepositoryImpl
+import com.example.data.graphics.FrameTimingMonitor
+import com.example.data.graphics.GpuCapabilityService
+import com.example.data.graphics.GraphicsShaderCompat
 import com.example.data.speech.OpenSourceSpeechRecognizer
+import com.example.domain.model.GraphicsDiagnosticsReport
+import com.example.domain.model.GraphicsProfileMode
+import com.example.domain.model.GraphicsRuntimeConfig
 import com.example.domain.model.SessionFilter
 import com.example.domain.repository.BackupRepository
 import com.example.domain.repository.CollectionRepository
@@ -32,6 +38,7 @@ import com.example.domain.repository.GamificationRepository
 import com.example.domain.repository.ReviewRepository
 import com.example.domain.repository.SettingsRepository
 import com.example.domain.repository.VocabularyRepository
+import android.os.Build
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class AppContainer(context: Context) {
@@ -63,7 +70,15 @@ class AppContainer(context: Context) {
         LocalAudioPracticeRecorder(appContext, gameAudioManager)
     }
     val speechRecognizer: OpenSourceSpeechRecognizer by lazy { OpenSourceSpeechRecognizer(appContext, gameAudioManager) }
-    val characterAssetCache: CharacterAssetCache by lazy { CharacterAssetCache.getInstance(appContext) }
+    val gpuCapabilityService: GpuCapabilityService by lazy { GpuCapabilityService(appContext) }
+    val frameTimingMonitor: FrameTimingMonitor by lazy { FrameTimingMonitor() }
+    val characterAssetCache: CharacterAssetCache by lazy {
+        CharacterAssetCache.getInstance(appContext).also { cache ->
+            cache.setIssueListener { issue -> gpuCapabilityService.recordIssue(issue) }
+            val defaultConfig = gpuCapabilityService.resolveRuntimeConfig(GraphicsProfileMode.AUTO)
+            cache.configureBudget(defaultConfig.maxTextureBudgetBytes)
+        }
+    }
     val characterAssetRepository: CharacterAssetRepository by lazy { CharacterAssetRepository(appContext, characterAssetCache) }
 
     val settingsRepository: SettingsRepository by lazy {
@@ -179,5 +194,43 @@ class AppContainer(context: Context) {
         } catch (_: Exception) {
             false
         }
+    }
+
+    fun resolveGraphicsRuntimeConfig(mode: GraphicsProfileMode): GraphicsRuntimeConfig {
+        val config = gpuCapabilityService.resolveRuntimeConfig(mode)
+        characterAssetCache.configureBudget(config.maxTextureBudgetBytes)
+        return config
+    }
+
+    fun buildGraphicsDiagnosticsReport(
+        mode: GraphicsProfileMode,
+        appVersion: String = "2.2.0"
+    ): GraphicsDiagnosticsReport {
+        val capabilities = gpuCapabilityService.refreshCapabilities()
+        val config = resolveGraphicsRuntimeConfig(mode)
+        val shaderReport = GraphicsShaderCompat.buildReport(capabilities, config)
+        return GraphicsDiagnosticsReport(
+            deviceManufacturer = Build.MANUFACTURER.orEmpty(),
+            deviceModel = Build.MODEL.orEmpty(),
+            androidRelease = Build.VERSION.RELEASE.orEmpty(),
+            sdkInt = Build.VERSION.SDK_INT,
+            appVersion = appVersion,
+            capabilities = capabilities,
+            overrideMode = mode,
+            activeProfile = config.activeProfile,
+            runtimeConfig = config,
+            shaderReport = shaderReport,
+            frameTiming = frameTimingMonitor.snapshot(),
+            textureStats = characterAssetCache.getStats(),
+            recentGraphicsIssues = gpuCapabilityService.getRecentIssues()
+        )
+    }
+
+    fun onTrimMemory(level: Int) {
+        characterAssetCache.onTrimMemory(level)
+    }
+
+    fun onLowMemory() {
+        characterAssetCache.onLowMemory()
     }
 }

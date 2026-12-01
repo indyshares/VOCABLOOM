@@ -20,20 +20,20 @@ import kotlin.math.sin
 object CharacterRig {
 
     val defaultBindPoses: Map<CharacterAnchorId, AnchorBindPose> = mapOf(
-        CharacterAnchorId.GROUND_ANCHOR to AnchorBindPose(CharacterAnchorId.GROUND_ANCHOR, 0.50f, 0.89f, 1.00f),
-        CharacterAnchorId.AURA_ANCHOR to AnchorBindPose(CharacterAnchorId.AURA_ANCHOR, 0.50f, 0.54f, 1.06f),
-        CharacterAnchorId.BACK_ANCHOR to AnchorBindPose(CharacterAnchorId.BACK_ANCHOR, 0.30f, 0.57f, 0.46f),
-        CharacterAnchorId.BODY_ANCHOR to AnchorBindPose(CharacterAnchorId.BODY_ANCHOR, 0.50f, 0.67f, 0.64f),
-        CharacterAnchorId.NECK_ANCHOR to AnchorBindPose(CharacterAnchorId.NECK_ANCHOR, 0.51f, 0.56f, 0.40f),
-        CharacterAnchorId.LEFT_WING_ANCHOR to AnchorBindPose(CharacterAnchorId.LEFT_WING_ANCHOR, 0.25f, 0.65f, 0.30f),
-        CharacterAnchorId.RIGHT_WING_ANCHOR to AnchorBindPose(CharacterAnchorId.RIGHT_WING_ANCHOR, 0.76f, 0.63f, 0.30f),
-        CharacterAnchorId.LEFT_HAND_ANCHOR to AnchorBindPose(CharacterAnchorId.LEFT_HAND_ANCHOR, 0.21f, 0.68f, 0.32f),
-        CharacterAnchorId.RIGHT_HAND_ANCHOR to AnchorBindPose(CharacterAnchorId.RIGHT_HAND_ANCHOR, 0.78f, 0.64f, 0.34f),
-        CharacterAnchorId.FACE_ANCHOR to AnchorBindPose(CharacterAnchorId.FACE_ANCHOR, 0.52f, 0.40f, 0.38f),
-        CharacterAnchorId.FOREHEAD_ANCHOR to AnchorBindPose(CharacterAnchorId.FOREHEAD_ANCHOR, 0.51f, 0.27f, 0.40f),
-        CharacterAnchorId.HEAD_ANCHOR to AnchorBindPose(CharacterAnchorId.HEAD_ANCHOR, 0.50f, 0.17f, 0.46f),
-        CharacterAnchorId.LEAF_ANCHOR to AnchorBindPose(CharacterAnchorId.LEAF_ANCHOR, 0.45f, 0.13f, 0.22f),
-        CharacterAnchorId.EMOTE_ANCHOR to AnchorBindPose(CharacterAnchorId.EMOTE_ANCHOR, 0.79f, 0.18f, 0.28f)
+        CharacterAnchorId.GROUND_ANCHOR to AnchorBindPose(CharacterAnchorId.GROUND_ANCHOR, 0.500f, 0.890f, 1.00f),
+        CharacterAnchorId.AURA_ANCHOR to AnchorBindPose(CharacterAnchorId.AURA_ANCHOR, 0.500f, 0.540f, 1.06f),
+        CharacterAnchorId.BACK_ANCHOR to AnchorBindPose(CharacterAnchorId.BACK_ANCHOR, 0.275f, 0.590f, 0.43f),
+        CharacterAnchorId.BODY_ANCHOR to AnchorBindPose(CharacterAnchorId.BODY_ANCHOR, 0.515f, 0.690f, 0.59f),
+        CharacterAnchorId.NECK_ANCHOR to AnchorBindPose(CharacterAnchorId.NECK_ANCHOR, 0.530f, 0.560f, 0.41f),
+        CharacterAnchorId.LEFT_WING_ANCHOR to AnchorBindPose(CharacterAnchorId.LEFT_WING_ANCHOR, 0.340f, 0.620f, 1.00f),
+        CharacterAnchorId.RIGHT_WING_ANCHOR to AnchorBindPose(CharacterAnchorId.RIGHT_WING_ANCHOR, 0.675f, 0.600f, 1.00f),
+        CharacterAnchorId.LEFT_HAND_ANCHOR to AnchorBindPose(CharacterAnchorId.LEFT_HAND_ANCHOR, 0.210f, 0.680f, 0.32f),
+        CharacterAnchorId.RIGHT_HAND_ANCHOR to AnchorBindPose(CharacterAnchorId.RIGHT_HAND_ANCHOR, 0.785f, 0.630f, 0.34f),
+        CharacterAnchorId.FACE_ANCHOR to AnchorBindPose(CharacterAnchorId.FACE_ANCHOR, 0.555f, 0.422f, 0.36f),
+        CharacterAnchorId.FOREHEAD_ANCHOR to AnchorBindPose(CharacterAnchorId.FOREHEAD_ANCHOR, 0.525f, 0.285f, 0.38f),
+        CharacterAnchorId.HEAD_ANCHOR to AnchorBindPose(CharacterAnchorId.HEAD_ANCHOR, 0.515f, 0.205f, 0.44f),
+        CharacterAnchorId.LEAF_ANCHOR to AnchorBindPose(CharacterAnchorId.LEAF_ANCHOR, 0.435f, 0.205f, 0.215f),
+        CharacterAnchorId.EMOTE_ANCHOR to AnchorBindPose(CharacterAnchorId.EMOTE_ANCHOR, 0.800f, 0.180f, 0.28f)
     )
 
     fun solve(
@@ -116,6 +116,47 @@ object CharacterRig {
         }
         val leafRot = (bodyRot * 1.25f) + (4.0f * cos(tau).toFloat() * motionGain)
 
+        val leftWingRot = when (state) {
+            MascotAnimationState.WAVE -> 4.5f * wave * motionGain
+            MascotAnimationState.CELEBRATE, MascotAnimationState.LEVEL_UP,
+            MascotAnimationState.RANK_UP, MascotAnimationState.CORRECT,
+            MascotAnimationState.HAPPY -> 16f * wave * motionGain
+            MascotAnimationState.DANCE -> 18f * wave * motionGain
+            MascotAnimationState.WALKING -> -10f * wave * motionGain
+            MascotAnimationState.JUMP -> 20f * absWave * motionGain
+            MascotAnimationState.SLEEP -> (-4f + 2f * wave) * motionGain
+            MascotAnimationState.SAD, MascotAnimationState.WRONG -> -6f * motionGain
+            else -> 3.8f * wave * motionGain
+        }
+        val rightWingRot = when (state) {
+            MascotAnimationState.WAVE -> (-22f * absWave + 5f * doubleWave) * motionGain
+            MascotAnimationState.CELEBRATE, MascotAnimationState.LEVEL_UP,
+            MascotAnimationState.RANK_UP, MascotAnimationState.CORRECT,
+            MascotAnimationState.HAPPY -> -18f * wave * motionGain
+            MascotAnimationState.DANCE -> 18f * wave * motionGain
+            MascotAnimationState.WALKING -> 10f * wave * motionGain
+            MascotAnimationState.JUMP -> -20f * absWave * motionGain
+            MascotAnimationState.SLEEP -> (4f - 2f * wave) * motionGain
+            MascotAnimationState.SAD, MascotAnimationState.WRONG -> 6f * motionGain
+            else -> -4.5f * wave * motionGain
+        }
+        val leftFootOffsetY = when (state) {
+            MascotAnimationState.WALKING -> -0.022f * canvasHeight * wave.coerceAtLeast(0f) * motionGain
+            MascotAnimationState.DANCE -> -0.018f * canvasHeight * doubleWave.coerceAtLeast(0f) * motionGain
+            MascotAnimationState.JUMP, MascotAnimationState.CELEBRATE,
+            MascotAnimationState.LEVEL_UP, MascotAnimationState.RANK_UP ->
+                -0.022f * canvasHeight * absWave * motionGain
+            else -> 0f
+        }
+        val rightFootOffsetY = when (state) {
+            MascotAnimationState.WALKING -> -0.022f * canvasHeight * (-wave).coerceAtLeast(0f) * motionGain
+            MascotAnimationState.DANCE -> -0.018f * canvasHeight * (-doubleWave).coerceAtLeast(0f) * motionGain
+            MascotAnimationState.JUMP, MascotAnimationState.CELEBRATE,
+            MascotAnimationState.LEVEL_UP, MascotAnimationState.RANK_UP ->
+                -0.022f * canvasHeight * absWave * motionGain
+            else -> 0f
+        }
+
         val expression = when (state) {
             MascotAnimationState.BLINK -> MascotExpression.BLINK
             MascotAnimationState.IDLE -> if (!reduceMotion && p > 0.88f) MascotExpression.BLINK else MascotExpression.NEUTRAL
@@ -131,10 +172,10 @@ object CharacterRig {
             else -> MascotExpression.NEUTRAL
         }
 
-        val torsoPivotX = canvasWidth * 0.50f
-        val torsoPivotY = canvasHeight * 0.64f
-        val headPivotX = canvasWidth * 0.50f
-        val headPivotY = canvasHeight * 0.42f
+        val torsoPivotX = canvasWidth * 0.515f
+        val torsoPivotY = canvasHeight * 0.640f
+        val headPivotX = canvasWidth * 0.520f
+        val headPivotY = canvasHeight * 0.420f
 
         val anchors = LinkedHashMap<CharacterAnchorId, AnchorTransform>(CharacterAnchorId.entries.size)
         for (anchorId in CharacterAnchorId.entries) {
@@ -153,7 +194,6 @@ object CharacterRig {
                 continue
             }
 
-            // Hierarchical bone rotation around torso pivot + head pivot
             val isHeadChild = anchorId.parentBone == "head_bone" || anchorId.parentBone == "leaf_sprout_bone"
             val pivotX = if (isHeadChild) headPivotX else torsoPivotX
             val pivotY = if (isHeadChild) headPivotY else torsoPivotY
@@ -168,7 +208,6 @@ object CharacterRig {
             val rx = (dx * cos(rad) - dy * sin(rad)).toFloat()
             val ry = (dx * sin(rad) + dy * cos(rad)).toFloat()
 
-            // Secondary hand wave lift
             val extraHandY = if (
                 (anchorId == CharacterAnchorId.RIGHT_HAND_ANCHOR || anchorId == CharacterAnchorId.LEFT_HAND_ANCHOR) &&
                 (state == MascotAnimationState.WAVE || state == MascotAnimationState.CELEBRATE || state == MascotAnimationState.LEVEL_UP)
@@ -200,7 +239,11 @@ object CharacterRig {
             leafRotationDeg = leafRot,
             shadowScale = shadowScale,
             expression = expression,
-            anchors = anchors
+            anchors = anchors,
+            leftWingRotDeg = leftWingRot,
+            rightWingRotDeg = rightWingRot,
+            leftFootOffsetY = leftFootOffsetY,
+            rightFootOffsetY = rightFootOffsetY
         )
     }
 }
