@@ -5,7 +5,7 @@ import java.io.File
 import java.security.MessageDigest
 
 object DatasetValidator {
-    const val SUPPORTED_SCHEMA_VERSION = 2
+    const val SUPPORTED_SCHEMA_VERSION = 3
 
     fun isNewerVersion(remoteVersion: String, installedVersion: String): Boolean {
         val remoteParts = parseVersionParts(remoteVersion)

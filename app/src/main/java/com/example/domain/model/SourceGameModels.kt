@@ -48,7 +48,7 @@ data class ContentModuleManifest(
     val version: String,
     val schemaVersion: Int = 1,
     val minAppVersion: String = "2.2.0",
-    val maxAppVersion: String = "2.9.9",
+    val maxAppVersion: String = "3.0.0",
     val packageUrl: String = "",
     val packageSizeBytes: Long = 0L,
     val sha256: String = "",

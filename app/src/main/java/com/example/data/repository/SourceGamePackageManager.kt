@@ -747,7 +747,7 @@ class SourceGamePackageManager(
                     version = obj.getString("version"),
                     schemaVersion = root.optInt("source_game_schema_version", 1),
                     minAppVersion = obj.optString("min_app_version", "2.2.0"),
-                    maxAppVersion = obj.optString("max_app_version", "2.9.9"),
+                    maxAppVersion = obj.optString("max_app_version", "3.0.0"),
                     packageUrl = obj.optString("package_url", ""),
                     packageSizeBytes = obj.optLong("package_size_bytes", 0L),
                     sha256 = obj.optString("sha256", ""),

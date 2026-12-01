@@ -409,7 +409,7 @@ def build_cosmetics():
                 "animation_type": anim_type,
                 "animation_duration_ms": anim_dur + (r_idx * 100),
                 "acquisition_method": "STARTER_FREE" if price == 0 else ("MILESTONE" if i == 99 else "SHOP"),
-                "release_version": "2.2.0",
+                "release_version": "3.0.0",
                 "availability_state": "AVAILABLE",
                 "module_id": module_id,
                 "accent_hex": primary_hex,
@@ -460,7 +460,7 @@ def main():
     catalog_path = os.path.join(COSMETICS_DIR, "cosmetic_catalog_1200.json")
     with open(catalog_path, "w", encoding="utf-8") as f:
         json.dump({
-            "catalog_version": "2.2.0",
+            "catalog_version": "3.0.0",
             "total_items": len(cosmetic_items),
             "categories_count": len(CATEGORY_CONCEPTS),
             "items": cosmetic_items
@@ -469,7 +469,7 @@ def main():
     cosmetic_asset_manifest_path = os.path.join(COSMETICS_DIR, "asset_manifest.json")
     with open(cosmetic_asset_manifest_path, "w", encoding="utf-8") as f:
         json.dump({
-            "manifest_version": "2.2.0",
+            "manifest_version": "3.0.0",
             "total_items": len(asset_manifest_items),
             "notes": "Each cosmetic supports bundled procedural Vector/Canvas + CC0 synthesized audio fallback offline, with optional high-res studio binary paths for Source Game delivery.",
             "entries": asset_manifest_items
@@ -496,9 +496,9 @@ def main():
                     "module_id": "source_game_core",
                     "name_th": "ชุดหลักเกมและเสียงพื้นฐาน (Core)",
                     "name_en": "Source Game Core & CC0 Audio",
-                    "version": "2.2.0",
-                    "min_app_version": "2.2.0",
-                    "max_app_version": "2.9.9",
+                    "version": "3.0.0",
+                    "min_app_version": "3.0.0",
+                    "max_app_version": "3.0.0",
                     "package_size_bytes": core_audio_size,
                     "is_optional": False,
                     "new_audio_count": len([a for a in audio_entries if a["optional_or_required"] == "REQUIRED"]),
@@ -511,9 +511,9 @@ def main():
                     "module_id": "source_game_cosmetics",
                     "name_th": "ชุดคอสเมติกและแอนิเมชัน (Cosmetics)",
                     "name_en": "Cosmetics & Reactions Pack",
-                    "version": "2.2.0",
-                    "min_app_version": "2.2.0",
-                    "max_app_version": "2.9.9",
+                    "version": "3.0.0",
+                    "min_app_version": "3.0.0",
+                    "max_app_version": "3.0.0",
                     "package_size_bytes": os.path.getsize(catalog_path),
                     "is_optional": True,
                     "new_audio_count": 0,
@@ -526,9 +526,9 @@ def main():
                     "module_id": "source_game_audio",
                     "name_th": "ชุดเสียงเพิ่มเติมและซาวด์แพ็ก (Audio Packs)",
                     "name_en": "Extended Audio & Sound Packs",
-                    "version": "2.2.0",
-                    "min_app_version": "2.2.0",
-                    "max_app_version": "2.9.9",
+                    "version": "3.0.0",
+                    "min_app_version": "3.0.0",
+                    "max_app_version": "3.0.0",
                     "package_size_bytes": 184000,
                     "is_optional": True,
                     "new_audio_count": 3,
@@ -541,9 +541,9 @@ def main():
                     "module_id": "source_game_scenes",
                     "name_th": "ชุดฉากการเรียนรู้และพื้นหลัง (Scenes)",
                     "name_en": "Learning Scenes & Parallax Pack",
-                    "version": "2.2.0",
-                    "min_app_version": "2.2.0",
-                    "max_app_version": "2.9.9",
+                    "version": "3.0.0",
+                    "min_app_version": "3.0.0",
+                    "max_app_version": "3.0.0",
                     "package_size_bytes": 240000,
                     "is_optional": True,
                     "new_audio_count": 0,
