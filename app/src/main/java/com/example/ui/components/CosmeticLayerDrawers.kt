@@ -223,6 +223,8 @@ internal fun DrawScope.drawRigAnchoredCosmeticLayer(
             } else {
                 Triple(w * 0.59f, h * 0.42f, 0f)
             }
+            EquipmentSlot.BOTTOM -> Triple(w * 0.48f, h * 0.28f, 0f)
+            EquipmentSlot.FOOTWEAR -> Triple(w * 0.38f, h * 0.20f, 0f)
             EquipmentSlot.HEADWEAR -> if (isLeaf) {
                 Triple(w * 0.215f, h * 0.215f, 0f)
             } else {
@@ -290,6 +292,27 @@ private fun DrawScope.drawStylizedPendingEquipment(
     val strokeColor = Color(0xFF3E2414)
 
     when (slot) {
+        EquipmentSlot.BOTTOM -> {
+            drawRoundRect(
+                color = accent,
+                topLeft = Offset(cx - w * 0.22f, cy - h * 0.12f),
+                size = Size(w * 0.44f, h * 0.24f),
+                cornerRadius = CornerRadius(w * 0.08f, w * 0.08f)
+            )
+            drawRoundRect(
+                color = strokeColor,
+                topLeft = Offset(cx - w * 0.22f, cy - h * 0.12f),
+                size = Size(w * 0.44f, h * 0.24f),
+                cornerRadius = CornerRadius(w * 0.08f, w * 0.08f),
+                style = Stroke(width = w * 0.014f)
+            )
+        }
+        EquipmentSlot.FOOTWEAR -> {
+            drawCircle(color = accent, radius = w * 0.07f, center = Offset(cx - w * 0.12f, cy))
+            drawCircle(color = accent, radius = w * 0.07f, center = Offset(cx + w * 0.12f, cy))
+            drawCircle(color = strokeColor, radius = w * 0.07f, center = Offset(cx - w * 0.12f, cy), style = Stroke(width = w * 0.014f))
+            drawCircle(color = strokeColor, radius = w * 0.07f, center = Offset(cx + w * 0.12f, cy), style = Stroke(width = w * 0.014f))
+        }
         EquipmentSlot.OUTFIT -> {
             // Layered tunic/coat with collar & gold trim
             val coatW = w * 0.52f

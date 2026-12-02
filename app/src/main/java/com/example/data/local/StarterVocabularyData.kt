@@ -1,7 +1,10 @@
 package com.example.data.local
 
 import android.content.Context
-import org.json.JSONObject
+import android.util.JsonReader
+import android.util.JsonToken
+import java.io.Reader
+import java.io.StringReader
 
 data class DatasetPackageBundle(
     val entries: List<LocalWordEntryEntity>,
@@ -12,117 +15,400 @@ data class DatasetPackageBundle(
 )
 
 object DatasetPackageJsonParser {
-    fun parse(jsonString: String, datasetRevision: Int): DatasetPackageBundle {
-        val root = JSONObject(jsonString)
-        val entriesArr = root.getJSONArray("wordEntries")
+
+    private data class MeaningDraft(
+        val id: String,
+        val languageCode: String,
+        val definition: String,
+        val senseOrder: Int?,
+        val usageLabel: String?
+    )
+
+    private data class ExampleDraft(
+        val id: String,
+        val sentence: String,
+        val translation: String?,
+        val highlightedTerms: List<String>,
+        val exampleOrder: Int?,
+        val sourceName: String?
+    )
+
+    private data class PronunciationDraft(
+        val id: String,
+        val accent: String,
+        val remoteAudioPath: String,
+        val audioFormat: String,
+        val durationMs: Int?,
+        val speakerOrSource: String?,
+        val isAvailable: Boolean
+    )
+
+    private data class ClassificationDraft(
+        val id: String,
+        val scheme: String,
+        val value: String,
+        val verificationStatus: String,
+        val sourceName: String?,
+        val licenseName: String?,
+        val notes: String?
+    )
+
+    private fun JsonReader.nextStringOrNull(): String? {
+        if (peek() == JsonToken.NULL) {
+            nextNull()
+            return null
+        }
+        val s = nextString()
+        return if (s.isBlank() || s == "null") null else s
+    }
+
+    private fun JsonReader.nextIntOrNull(): Int? {
+        if (peek() == JsonToken.NULL) {
+            nextNull()
+            return null
+        }
+        return try {
+            nextInt()
+        } catch (_: Exception) {
+            nextString().toIntOrNull()
+        }
+    }
+
+    private fun JsonReader.nextBooleanOrDefault(default: Boolean): Boolean {
+        if (peek() == JsonToken.NULL) {
+            nextNull()
+            return default
+        }
+        return try {
+            nextBoolean()
+        } catch (_: Exception) {
+            nextString().toBooleanStrictOrNull() ?: default
+        }
+    }
+
+    private fun readMeanings(reader: JsonReader, out: MutableList<MeaningDraft>) {
+        if (reader.peek() == JsonToken.NULL) {
+            reader.nextNull()
+            return
+        }
+        reader.beginArray()
+        while (reader.hasNext()) {
+            var mId = ""
+            var langCode = "th"
+            var def = ""
+            var senseOrder: Int? = null
+            var usageLabel: String? = null
+
+            reader.beginObject()
+            while (reader.hasNext()) {
+                when (reader.nextName()) {
+                    "id" -> mId = reader.nextString()
+                    "languageCode" -> langCode = reader.nextString()
+                    "definition" -> def = reader.nextString()
+                    "senseOrder" -> senseOrder = reader.nextIntOrNull()
+                    "usageLabel" -> usageLabel = reader.nextStringOrNull()
+                    else -> reader.skipValue()
+                }
+            }
+            reader.endObject()
+            if (mId.isNotBlank() && def.isNotBlank()) {
+                out.add(MeaningDraft(mId, langCode, def, senseOrder, usageLabel))
+            }
+        }
+        reader.endArray()
+    }
+
+    private fun readExamples(reader: JsonReader, out: MutableList<ExampleDraft>) {
+        if (reader.peek() == JsonToken.NULL) {
+            reader.nextNull()
+            return
+        }
+        reader.beginArray()
+        while (reader.hasNext()) {
+            var eId = ""
+            var sentence = ""
+            var translation: String? = null
+            val highlights = mutableListOf<String>()
+            var exampleOrder: Int? = null
+            var sourceName: String? = null
+
+            reader.beginObject()
+            while (reader.hasNext()) {
+                when (reader.nextName()) {
+                    "id" -> eId = reader.nextString()
+                    "sentence" -> sentence = reader.nextString()
+                    "translation" -> translation = reader.nextStringOrNull()
+                    "highlightedTerms" -> {
+                        if (reader.peek() == JsonToken.NULL) {
+                            reader.nextNull()
+                        } else {
+                            reader.beginArray()
+                            while (reader.hasNext()) {
+                                if (reader.peek() == JsonToken.NULL) {
+                                    reader.nextNull()
+                                } else {
+                                    highlights.add(reader.nextString())
+                                }
+                            }
+                            reader.endArray()
+                        }
+                    }
+                    "exampleOrder" -> exampleOrder = reader.nextIntOrNull()
+                    "sourceName" -> sourceName = reader.nextStringOrNull()
+                    else -> reader.skipValue()
+                }
+            }
+            reader.endObject()
+            if (eId.isNotBlank() && sentence.isNotBlank()) {
+                out.add(ExampleDraft(eId, sentence, translation, highlights, exampleOrder, sourceName))
+            }
+        }
+        reader.endArray()
+    }
+
+    private fun readPronunciations(reader: JsonReader, out: MutableList<PronunciationDraft>) {
+        if (reader.peek() == JsonToken.NULL) {
+            reader.nextNull()
+            return
+        }
+        reader.beginArray()
+        while (reader.hasNext()) {
+            var pId = ""
+            var accent = "uk"
+            var remoteAudioPath = ""
+            var audioFormat = "mp3"
+            var durationMs: Int? = null
+            var speakerOrSource: String? = null
+            var isAvailable = true
+
+            reader.beginObject()
+            while (reader.hasNext()) {
+                when (reader.nextName()) {
+                    "id" -> pId = reader.nextString()
+                    "accent" -> accent = reader.nextString()
+                    "remoteAudioPath" -> remoteAudioPath = reader.nextString()
+                    "audioFormat" -> audioFormat = reader.nextString()
+                    "durationMs" -> durationMs = reader.nextIntOrNull()
+                    "speakerOrSource" -> speakerOrSource = reader.nextStringOrNull()
+                    "isAvailable" -> isAvailable = reader.nextBooleanOrDefault(true)
+                    else -> reader.skipValue()
+                }
+            }
+            reader.endObject()
+            if (pId.isNotBlank()) {
+                out.add(PronunciationDraft(pId, accent, remoteAudioPath, audioFormat, durationMs, speakerOrSource, isAvailable))
+            }
+        }
+        reader.endArray()
+    }
+
+    private fun readClassifications(reader: JsonReader, out: MutableList<ClassificationDraft>) {
+        if (reader.peek() == JsonToken.NULL) {
+            reader.nextNull()
+            return
+        }
+        reader.beginArray()
+        while (reader.hasNext()) {
+            var cId = ""
+            var scheme = ""
+            var value = ""
+            var verificationStatus = "verified"
+            var sourceName: String? = null
+            var licenseName: String? = null
+            var notes: String? = null
+
+            reader.beginObject()
+            while (reader.hasNext()) {
+                when (reader.nextName()) {
+                    "id" -> cId = reader.nextString()
+                    "scheme" -> scheme = reader.nextString()
+                    "value" -> value = reader.nextString()
+                    "verificationStatus" -> verificationStatus = reader.nextString()
+                    "sourceName" -> sourceName = reader.nextStringOrNull()
+                    "licenseName" -> licenseName = reader.nextStringOrNull()
+                    "notes" -> notes = reader.nextStringOrNull()
+                    else -> reader.skipValue()
+                }
+            }
+            reader.endObject()
+            if (cId.isNotBlank() && scheme.isNotBlank()) {
+                out.add(ClassificationDraft(cId, scheme, value, verificationStatus, sourceName, licenseName, notes))
+            }
+        }
+        reader.endArray()
+    }
+
+    private fun parseWordEntry(
+        reader: JsonReader,
+        datasetRevision: Int,
+        entries: MutableList<LocalWordEntryEntity>,
+        meanings: MutableList<LocalMeaningEntity>,
+        examples: MutableList<LocalExampleEntity>,
+        pronunciations: MutableList<LocalPronunciationEntity>,
+        classifications: MutableList<LocalClassificationEntity>
+    ) {
+        var id = ""
+        var headwordId = ""
+        var lemma = ""
+        var normalizedLemma: String? = null
+        var partOfSpeech = ""
+        var variantLabel: String? = null
+        var ukIpa: String? = null
+        var usIpa: String? = null
+        var thaiPronunciation: String? = null
+        var syllableText: String? = null
+        var syllableCount: Int? = null
+        var primaryStressIndex: Int? = null
+        var secondaryStressIndex: Int? = null
+
+        val meaningDrafts = mutableListOf<MeaningDraft>()
+        val exampleDrafts = mutableListOf<ExampleDraft>()
+        val pronunciationDrafts = mutableListOf<PronunciationDraft>()
+        val classificationDrafts = mutableListOf<ClassificationDraft>()
+
+        reader.beginObject()
+        while (reader.hasNext()) {
+            when (reader.nextName()) {
+                "wordEntryId" -> id = reader.nextString()
+                "headwordId" -> headwordId = reader.nextString()
+                "lemma" -> lemma = reader.nextString()
+                "normalizedLemma" -> normalizedLemma = reader.nextStringOrNull()
+                "partOfSpeech" -> partOfSpeech = reader.nextString()
+                "variantLabel" -> variantLabel = reader.nextStringOrNull()
+                "ukIpa" -> ukIpa = reader.nextStringOrNull()
+                "usIpa" -> usIpa = reader.nextStringOrNull()
+                "thaiPronunciation" -> thaiPronunciation = reader.nextStringOrNull()
+                "syllableText" -> syllableText = reader.nextStringOrNull()
+                "syllableCount" -> syllableCount = reader.nextIntOrNull()
+                "primaryStressIndex" -> primaryStressIndex = reader.nextIntOrNull()
+                "secondaryStressIndex" -> secondaryStressIndex = reader.nextIntOrNull()
+                "meanings" -> readMeanings(reader, meaningDrafts)
+                "examples" -> readExamples(reader, exampleDrafts)
+                "pronunciations" -> readPronunciations(reader, pronunciationDrafts)
+                "classifications" -> readClassifications(reader, classificationDrafts)
+                else -> reader.skipValue()
+            }
+        }
+        reader.endObject()
+
+        if (id.isBlank() || lemma.isBlank()) return
+
+        entries.add(
+            LocalWordEntryEntity(
+                wordEntryId = id,
+                headwordId = headwordId.ifBlank { id },
+                lemma = lemma,
+                normalizedLemma = normalizedLemma ?: lemma.lowercase().trim(),
+                partOfSpeech = partOfSpeech.ifBlank { "word" },
+                variantLabel = variantLabel,
+                ukIpa = ukIpa,
+                usIpa = usIpa,
+                thaiPronunciation = thaiPronunciation,
+                syllableText = syllableText,
+                syllableCount = syllableCount,
+                primaryStressIndex = primaryStressIndex,
+                secondaryStressIndex = secondaryStressIndex,
+                datasetRevision = datasetRevision,
+                isArchived = false
+            )
+        )
+
+        meaningDrafts.forEachIndexed { idx, m ->
+            meanings.add(
+                LocalMeaningEntity(
+                    id = m.id,
+                    wordEntryId = id,
+                    languageCode = m.languageCode,
+                    definition = m.definition,
+                    senseOrder = m.senseOrder ?: (idx + 1),
+                    usageLabel = m.usageLabel
+                )
+            )
+        }
+
+        exampleDrafts.forEachIndexed { idx, e ->
+            examples.add(
+                LocalExampleEntity(
+                    id = e.id,
+                    wordEntryId = id,
+                    sentence = e.sentence,
+                    translation = e.translation,
+                    highlightedTermsPipe = e.highlightedTerms.joinToString("|"),
+                    exampleOrder = e.exampleOrder ?: (idx + 1),
+                    sourceName = e.sourceName
+                )
+            )
+        }
+
+        pronunciationDrafts.forEach { p ->
+            pronunciations.add(
+                LocalPronunciationEntity(
+                    id = p.id,
+                    wordEntryId = id,
+                    accent = p.accent,
+                    remoteAudioPath = p.remoteAudioPath,
+                    localAudioPath = null,
+                    audioFormat = p.audioFormat,
+                    durationMs = p.durationMs,
+                    speakerOrSource = p.speakerOrSource,
+                    isAvailable = p.isAvailable
+                )
+            )
+        }
+
+        classificationDrafts.forEach { c ->
+            classifications.add(
+                LocalClassificationEntity(
+                    id = c.id,
+                    wordEntryId = id,
+                    scheme = c.scheme,
+                    value = c.value,
+                    verificationStatus = c.verificationStatus,
+                    sourceName = c.sourceName,
+                    licenseName = c.licenseName,
+                    notes = c.notes
+                )
+            )
+        }
+    }
+
+    fun parse(reader: Reader, datasetRevision: Int): DatasetPackageBundle {
+        val jsonReader = JsonReader(reader)
         val entries = mutableListOf<LocalWordEntryEntity>()
         val meanings = mutableListOf<LocalMeaningEntity>()
         val examples = mutableListOf<LocalExampleEntity>()
         val pronunciations = mutableListOf<LocalPronunciationEntity>()
         val classifications = mutableListOf<LocalClassificationEntity>()
 
-        for (i in 0 until entriesArr.length()) {
-            val obj = entriesArr.getJSONObject(i)
-            val id = obj.getString("wordEntryId")
-            val lemma = obj.getString("lemma")
-            entries.add(
-                LocalWordEntryEntity(
-                    wordEntryId = id,
-                    headwordId = obj.getString("headwordId"),
-                    lemma = lemma,
-                    normalizedLemma = obj.optString("normalizedLemma", lemma.lowercase().trim()),
-                    partOfSpeech = obj.getString("partOfSpeech"),
-                    variantLabel = obj.optString("variantLabel").takeIf { it.isNotBlank() && it != "null" },
-                    ukIpa = obj.optString("ukIpa").takeIf { it.isNotBlank() && it != "null" },
-                    usIpa = obj.optString("usIpa").takeIf { it.isNotBlank() && it != "null" },
-                    thaiPronunciation = obj.optString("thaiPronunciation").takeIf { it.isNotBlank() && it != "null" },
-                    syllableText = obj.optString("syllableText").takeIf { it.isNotBlank() && it != "null" },
-                    syllableCount = if (obj.has("syllableCount") && !obj.isNull("syllableCount")) obj.getInt("syllableCount") else null,
-                    primaryStressIndex = if (obj.has("primaryStressIndex") && !obj.isNull("primaryStressIndex")) obj.getInt("primaryStressIndex") else null,
-                    secondaryStressIndex = if (obj.has("secondaryStressIndex") && !obj.isNull("secondaryStressIndex")) obj.getInt("secondaryStressIndex") else null,
-                    datasetRevision = datasetRevision,
-                    isArchived = false
-                )
-            )
-
-            val meaningsArr = obj.optJSONArray("meanings")
-            if (meaningsArr != null) {
-                for (mIdx in 0 until meaningsArr.length()) {
-                    val m = meaningsArr.getJSONObject(mIdx)
-                    meanings.add(
-                        LocalMeaningEntity(
-                            id = m.getString("id"),
-                            wordEntryId = id,
-                            languageCode = m.getString("languageCode"),
-                            definition = m.getString("definition"),
-                            senseOrder = m.optInt("senseOrder", mIdx + 1),
-                            usageLabel = m.optString("usageLabel").takeIf { it.isNotBlank() && it != "null" }
-                        )
+        jsonReader.beginObject()
+        while (jsonReader.hasNext()) {
+            if (jsonReader.nextName() == "wordEntries") {
+                jsonReader.beginArray()
+                while (jsonReader.hasNext()) {
+                    parseWordEntry(
+                        reader = jsonReader,
+                        datasetRevision = datasetRevision,
+                        entries = entries,
+                        meanings = meanings,
+                        examples = examples,
+                        pronunciations = pronunciations,
+                        classifications = classifications
                     )
                 }
-            }
-
-            val examplesArr = obj.optJSONArray("examples")
-            if (examplesArr != null) {
-                for (eIdx in 0 until examplesArr.length()) {
-                    val e = examplesArr.getJSONObject(eIdx)
-                    val highlights = e.optJSONArray("highlightedTerms")?.let { arr ->
-                        (0 until arr.length()).map { arr.getString(it) }
-                    } ?: emptyList()
-                    examples.add(
-                        LocalExampleEntity(
-                            id = e.getString("id"),
-                            wordEntryId = id,
-                            sentence = e.getString("sentence"),
-                            translation = e.optString("translation").takeIf { it.isNotBlank() && it != "null" },
-                            highlightedTermsPipe = highlights.joinToString("|"),
-                            exampleOrder = e.optInt("exampleOrder", eIdx + 1),
-                            sourceName = e.optString("sourceName").takeIf { it.isNotBlank() && it != "null" }
-                        )
-                    )
-                }
-            }
-
-            val pronArr = obj.optJSONArray("pronunciations")
-            if (pronArr != null) {
-                for (pIdx in 0 until pronArr.length()) {
-                    val p = pronArr.getJSONObject(pIdx)
-                    pronunciations.add(
-                        LocalPronunciationEntity(
-                            id = p.getString("id"),
-                            wordEntryId = id,
-                            accent = p.getString("accent"),
-                            remoteAudioPath = p.optString("remoteAudioPath", ""),
-                            localAudioPath = null,
-                            audioFormat = p.optString("audioFormat", "mp3"),
-                            durationMs = if (p.has("durationMs") && !p.isNull("durationMs")) p.getInt("durationMs") else null,
-                            speakerOrSource = p.optString("speakerOrSource").takeIf { it.isNotBlank() && it != "null" },
-                            isAvailable = p.optBoolean("isAvailable", true)
-                        )
-                    )
-                }
-            }
-
-            val classArr = obj.optJSONArray("classifications")
-            if (classArr != null) {
-                for (cIdx in 0 until classArr.length()) {
-                    val c = classArr.getJSONObject(cIdx)
-                    classifications.add(
-                        LocalClassificationEntity(
-                            id = c.getString("id"),
-                            wordEntryId = id,
-                            scheme = c.getString("scheme"),
-                            value = c.getString("value"),
-                            verificationStatus = c.optString("verificationStatus", "verified"),
-                            sourceName = c.optString("sourceName").takeIf { it.isNotBlank() && it != "null" },
-                            licenseName = c.optString("licenseName").takeIf { it.isNotBlank() && it != "null" },
-                            notes = c.optString("notes").takeIf { it.isNotBlank() && it != "null" }
-                        )
-                    )
-                }
+                jsonReader.endArray()
+            } else {
+                jsonReader.skipValue()
             }
         }
+        jsonReader.endObject()
+
         return DatasetPackageBundle(entries, meanings, examples, pronunciations, classifications)
+    }
+
+    fun parse(jsonString: String, datasetRevision: Int): DatasetPackageBundle {
+        return StringReader(jsonString).use { reader ->
+            parse(reader, datasetRevision)
+        }
     }
 }
 
@@ -488,12 +774,13 @@ object StarterVocabularyData {
 
     fun buildStarterBundle(context: Context): DatasetPackageBundle {
         return try {
-            val rawJson = context.assets.open("starter_dataset.json")
-                .bufferedReader()
-                .use { it.readText() }
-            val parsed = DatasetPackageJsonParser.parse(rawJson, datasetRevision = 2)
-            if (parsed.entries.isNotEmpty()) parsed else buildStarterBundle()
-        } catch (_: Exception) {
+            context.assets.open("starter_dataset.json")
+                .bufferedReader(Charsets.UTF_8)
+                .use { reader ->
+                    val parsed = DatasetPackageJsonParser.parse(reader, datasetRevision = 2)
+                    if (parsed.entries.isNotEmpty()) parsed else buildStarterBundle()
+                }
+        } catch (_: Throwable) {
             buildStarterBundle()
         }
     }

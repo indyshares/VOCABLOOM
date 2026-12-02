@@ -25,9 +25,9 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DirectionsWalk
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Star
@@ -464,8 +464,8 @@ fun VocabloomAnimatedMascot(
                 MascotAnimationState.RANK_UP -> Icons.Rounded.EmojiEvents
                 MascotAnimationState.SLEEP -> Icons.Rounded.Bedtime
                 MascotAnimationState.THINKING -> Icons.Rounded.Psychology
-                MascotAnimationState.READING -> Icons.Rounded.MenuBook
-                MascotAnimationState.WALKING -> Icons.Rounded.DirectionsWalk
+                MascotAnimationState.READING -> Icons.AutoMirrored.Rounded.MenuBook
+                MascotAnimationState.WALKING -> Icons.AutoMirrored.Rounded.DirectionsWalk
                 MascotAnimationState.WAVE -> Icons.Rounded.WavingHand
                 MascotAnimationState.DANCE -> Icons.Rounded.MusicNote
                 MascotAnimationState.CORRECT -> Icons.Rounded.Check

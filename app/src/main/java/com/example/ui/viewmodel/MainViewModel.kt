@@ -27,6 +27,7 @@ import com.example.domain.model.QuestProgress
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -49,6 +50,7 @@ data class HomeUiState(
     val mascotMood: MascotMood = MascotMood.HAPPY,
     val recentRewardPopup: Pair<Int, Int>? = null, // xp, coins
     val levelUpCelebrationLevel: Int? = null,
+    val activeJourneyNodeId: String? = null,
     val isLoaded: Boolean = false
 )
 
@@ -62,7 +64,7 @@ class MainViewModel(
     private var lastObservedLevel: Int? = null
 
     init {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             container.datasetRepository.ensureStarterDatasetInstalled()
             container.gamificationRepository.ensureLocalProfile()
             container.sourceGamePackageManager.ensureCorePackageRegistered()
@@ -161,6 +163,7 @@ class MainViewModel(
             mascotMood = mood,
             recentRewardPopup = rewardPopup,
             levelUpCelebrationLevel = levelUp,
+            activeJourneyNodeId = GamificationEngine.findActiveJourneyNodeId(stats.journeyUnits),
             isLoaded = true
         )
     }.stateIn(
@@ -204,6 +207,24 @@ class MainViewModel(
                 container.gameAudioManager.playGameplaySfx(GameplaySfxEvent.DAILY_REWARD_CLAIM)
                 MascotReactionBus.emit(MascotAnimationState.CELEBRATE, "main_daily_reward")
             }
+        }
+    }
+
+    fun claimJourneyChest(nodeId: String) {
+        viewModelScope.launch {
+            val (xp, coins) = container.gamificationRepository.claimJourneyChest(nodeId)
+            if (xp > 0 || coins > 0) {
+                justCelebratedFlow.value = true
+                rewardPopupFlow.value = xp to coins
+                container.gameAudioManager.playGameplaySfx(GameplaySfxEvent.DAILY_REWARD_CLAIM)
+                MascotReactionBus.emit(MascotAnimationState.CELEBRATE, "journey_chest_claim")
+            }
+        }
+    }
+
+    fun recordJourneyNodeCompletion(nodeId: String, scorePercent: Int = 100) {
+        viewModelScope.launch {
+            container.gamificationRepository.recordJourneyNodeCompletion(nodeId, scorePercent)
         }
     }
 

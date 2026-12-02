@@ -115,6 +115,12 @@ object EquipmentCompatibilityService {
             list += RenderLayerEntry(null, CharacterLayerId.WINGS_BASE, CharacterLayerId.WINGS_BASE.zOrder, CharacterAnchorId.BODY_ANCHOR, null)
         }
         list += RenderLayerEntry(null, CharacterLayerId.BODY_BASE, CharacterLayerId.BODY_BASE.zOrder, CharacterAnchorId.BODY_ANCHOR, null)
+        equipped[EquipmentSlot.FOOTWEAR]?.let {
+            list += RenderLayerEntry(EquipmentSlot.FOOTWEAR, CharacterLayerId.FOOTWEAR, CharacterLayerId.FOOTWEAR.zOrder, CharacterAnchorId.FOOTWEAR_ANCHOR, it)
+        }
+        equipped[EquipmentSlot.BOTTOM]?.let {
+            list += RenderLayerEntry(EquipmentSlot.BOTTOM, CharacterLayerId.BOTTOM_GARMENT, CharacterLayerId.BOTTOM_GARMENT.zOrder, CharacterAnchorId.BOTTOM_ANCHOR, it)
+        }
         outfit?.let {
             list += RenderLayerEntry(EquipmentSlot.OUTFIT, CharacterLayerId.OUTFIT_BODY, CharacterLayerId.OUTFIT_BODY.zOrder, CharacterAnchorId.BODY_ANCHOR, it)
         }

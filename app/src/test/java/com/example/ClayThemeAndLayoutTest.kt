@@ -116,7 +116,7 @@ class ClayThemeAndLayoutTest {
             }
 
             // Navigate Home -> Profile -> Settings
-            composeTestRule.waitUntilExactlyOneExists(hasTestTag("home_continue_card"), timeoutMillis = 8000)
+            composeTestRule.waitUntilExactlyOneExists(hasTestTag("home_player_profile_card"), timeoutMillis = 8000)
             composeTestRule.onNodeWithTag("nav_profile").performClick()
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("profile_settings_card"), timeoutMillis = 5000)
             composeTestRule.onNodeWithTag("profile_settings_card").performScrollTo().performClick()
@@ -189,7 +189,8 @@ class ClayThemeAndLayoutTest {
                 claimBtnBounds.width < 160.dp
             )
 
-            // 1. Pronunciation screen on compact 360x640 screen without vertical scroll
+            // 1. Navigate to Play Hub -> Pronunciation screen on compact 360x640 screen without vertical scroll
+            composeTestRule.onNodeWithTag("nav_play").performClick()
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("mode_pronunciation_card"), timeoutMillis = 8000)
             composeTestRule.onNodeWithTag("mode_pronunciation_card").performScrollTo().performClick()
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("pronunciation_check_card"), timeoutMillis = 8000)
@@ -259,7 +260,7 @@ class ClayThemeAndLayoutTest {
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("nav_profile"), timeoutMillis = 8000)
             composeTestRule.onNodeWithTag("nav_profile").performClick()
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("profile_updates_card"), timeoutMillis = 5000)
-            composeTestRule.onNodeWithTag("profile_updates_card").performClick()
+            composeTestRule.onNodeWithTag("profile_updates_card").performScrollTo().performClick()
 
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("updates_storage_permission_card"), timeoutMillis = 5000)
             composeTestRule.onNodeWithTag("updates_request_storage_button").performScrollTo().performClick()

@@ -45,6 +45,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,6 +91,12 @@ fun UpdatesScreen(
     val context = LocalContext.current
     val s = appStrings()
     val c = ClayTheme.colors
+
+    LaunchedEffect(Unit) {
+        if (viewModel.uiState.value.updateState is UpdateCheckState.Idle) {
+            viewModel.refreshAllUpdates()
+        }
+    }
 
     var showStoragePermissionDialog by remember { mutableStateOf(false) }
     var pendingSyncAfterPermission by remember { mutableStateOf(false) }
@@ -279,6 +286,60 @@ fun UpdatesScreen(
                                     leadingIcon = {
                                         Icon(
                                             Icons.Rounded.CloudDownload,
+                                            contentDescription = null,
+                                            tint = c.onPrimary
+                                        )
+                                    }
+                                )
+                            }
+
+                            u is UpdateCheckState.Error -> {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = c.warningContainer,
+                                    border = BorderStroke(1.5.dp, c.warning.copy(alpha = 0.55f)),
+                                    modifier = Modifier.size(68.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Warning,
+                                            contentDescription = null,
+                                            tint = c.onWarningContainer,
+                                            modifier = Modifier.size(34.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = s.get("updates_status_error"),
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    textAlign = TextAlign.Center,
+                                    color = c.textPrimary,
+                                    modifier = Modifier.testTag("updates_error_title")
+                                )
+                                Text(
+                                    text = u.message,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = c.textSecondary,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = s.format("updates_entries_only", "count" to (installed?.entryCount ?: 0)),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = c.textSecondary,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.testTag("updates_entry_count_text")
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                ClayButton(
+                                    text = s.get("updates_retry_cta"),
+                                    onClick = { viewModel.refreshAllUpdates() },
+                                    style = ClayButtonStyle.PRIMARY,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("updates_retry_check_button"),
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Rounded.Refresh,
                                             contentDescription = null,
                                             tint = c.onPrimary
                                         )
@@ -763,13 +824,23 @@ private fun SourceModuleCard(
                     ClayProgressBar(progress = 0.75f, height = 8.dp, fillColor = c.success)
                     Text(s.get("updates_verifying"), style = MaterialTheme.typography.labelSmall, color = c.success)
                 }
+                is ModuleDownloadState.PackageNotReady -> {
+                    Text(dl.reason, style = MaterialTheme.typography.bodySmall, color = c.onWarningContainer)
+                    ClayButton(
+                        text = s.get("updates_retry_cta"),
+                        onClick = onRetry,
+                        style = ClayButtonStyle.SECONDARY,
+                        minHeight = 44.dp,
+                        modifier = Modifier.fillMaxWidth().testTag("source_retry_ready_${m.moduleId}")
+                    )
+                }
                 is ModuleDownloadState.Failed -> {
                     Text(dl.reason, style = MaterialTheme.typography.bodySmall, color = c.error)
                     ClayButton(
                         text = s.get("updates_retry_cta"),
                         onClick = onRetry,
                         style = ClayButtonStyle.PRIMARY,
-                        minHeight = 42.dp,
+                        minHeight = 44.dp,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

@@ -72,6 +72,19 @@ jobs:
           echo "KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
           echo "Release keystore prepared (alias 'upload'); no debug fallback."
 
+      - name: Write public Supabase config
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "${SUPABASE_URL:-}" ] || { echo "::error::Missing secret SUPABASE_URL"; exit 1; }
+          [ -n "${SUPABASE_ANON_KEY:-}" ] || { echo "::error::Missing secret SUPABASE_ANON_KEY"; exit 1; }
+          cat > .env <<EOF
+          SUPABASE_URL=$SUPABASE_URL
+          SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
+          EOF
+
       - name: Run unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest
 
@@ -102,6 +115,31 @@ jobs:
 
           echo "APK_VERIFIED=$APK" >> "$GITHUB_ENV"
           echo "Signature, applicationId, version, and minSdk verified."
+
+      - name: Verify Supabase config is embedded
+        run: |
+          set -euo pipefail
+          BC=$(find app/build/generated/source/buildConfig/release -name BuildConfig.java | head -n1)
+          [ -n "$BC" ] || { echo "::error::Release BuildConfig.java not found"; exit 1; }
+          grep -q '\.supabase\.co' "$BC" \
+            || { echo "::error::Supabase URL missing in release BuildConfig"; exit 1; }
+          if grep -q 'your-project\.supabase\.co' "$BC"; then
+            echo "::error::Placeholder Supabase URL embedded in BuildConfig"
+            exit 1
+          fi
+          if grep -qiE 'SERVICE_ROLE_KEY|DATABASE_URL|DIRECT_URL|service_role' "$BC"; then
+            echo "::error::Private credentials leaked into BuildConfig"
+            exit 1
+          fi
+          if unzip -p "$APK_VERIFIED" classes.dex | strings | grep -q 'your-project\.supabase\.co'; then
+            echo "::error::Placeholder Supabase URL found in APK classes.dex"
+            exit 1
+          fi
+          if unzip -p "$APK_VERIFIED" classes.dex | strings | grep -qi 'service_role'; then
+            echo "::error::Service role credential found in APK classes.dex"
+            exit 1
+          fi
+          echo "Verified real public Supabase config in BuildConfig and APK without private secrets."
 
       - name: Prepare release asset and notes
         run: |

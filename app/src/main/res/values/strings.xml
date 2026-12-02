@@ -10,7 +10,7 @@
     <string name="nav_progress">Progress</string>
     <string name="nav_updates">Updates</string>
     <string name="nav_settings">Settings</string>
-    <string name="cd_mascot">Friendly owl study mascot</string>
+    <string name="cd_mascot">Friendly chicken study mascot</string>
     <string name="cd_empty_state">Empty treasure chest illustration</string>
     <string name="cd_trophy">Celebration star trophy</string>
 </resources>

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
@@ -112,7 +113,9 @@ class ExampleRobolectricTest {
 
             composeTestRule.onNodeWithTag("welcome_start_button").performScrollTo().assertIsDisplayed().performClick()
 
-            // 2. Game Menu -> Open Custom Play -> Select IELTS + C2 + Noun -> Launch Flashcards
+            // 2. Learning Journey -> Navigate to Play Hub -> Open Custom Play -> Select IELTS + C2 + Noun -> Launch Flashcards
+            composeTestRule.waitUntilExactlyOneExists(hasTestTag("nav_play"), timeoutMillis = 5000)
+            composeTestRule.onNodeWithTag("nav_play").performClick()
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("home_custom_play_button"), timeoutMillis = 5000)
             composeTestRule.onNodeWithTag("home_custom_play_button").performScrollTo().assertIsDisplayed().performClick()
 
@@ -177,7 +180,7 @@ class ExampleRobolectricTest {
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("nav_profile"), timeoutMillis = 5000)
             composeTestRule.onNodeWithTag("nav_profile").performClick()
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("profile_settings_card"), timeoutMillis = 5000)
-            composeTestRule.onNodeWithTag("profile_settings_card").performClick()
+            composeTestRule.onNodeWithTag("profile_settings_card").performScrollTo().performClick()
 
             // Settings defaults to Thai
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("settings_lang_en"), timeoutMillis = 5000)
@@ -198,11 +201,12 @@ class ExampleRobolectricTest {
             // Navigate back to Profile -> open Updates screen
             composeTestRule.onNodeWithTag("settings_back_button").performClick()
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("profile_updates_card"), timeoutMillis = 5000)
-            composeTestRule.onNodeWithTag("profile_updates_card").performClick()
+            composeTestRule.onNodeWithTag("profile_updates_card").performScrollTo().performClick()
 
-            // Verify Updates screen shows latest status + word count, hides button when up to date, and omits bundled label
-            composeTestRule.waitUntilExactlyOneExists(hasTestTag("updates_status_card"), timeoutMillis = 5000)
-            composeTestRule.onNodeWithText("ชุดคำศัพท์เป็นเวอร์ชั่นล่าสุดแล้ว").assertIsDisplayed()
+            // Verify Updates screen shows explicit Error+Retry when update server isn't configured, keeps word count, hides download button, and omits bundled label
+            composeTestRule.waitUntilExactlyOneExists(hasTestTag("updates_error_title"), timeoutMillis = 5000)
+            composeTestRule.onNodeWithTag("updates_error_title").performScrollTo().assertIsDisplayed()
+            composeTestRule.onNodeWithTag("updates_retry_check_button").performScrollTo().assertIsDisplayed()
             composeTestRule.onNodeWithTag("updates_entry_count_text").assertIsDisplayed()
             composeTestRule.onNodeWithText("จำนวนคำศัพท์", substring = true).assertIsDisplayed()
             composeTestRule.onNodeWithText("ชุดเริ่มต้นในแอป", substring = true).assertDoesNotExist()
@@ -238,13 +242,15 @@ class ExampleRobolectricTest {
                 }
             }
 
-            // 1. Verify Home screen 6 priority sections & claim Daily Reward
+            // 1. Verify Learning Journey HUD & claim Daily Reward, then verify Play Hub Continue card
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("home_player_profile_card"), timeoutMillis = 8000)
-            composeTestRule.onNodeWithTag("home_continue_card").assertIsDisplayed()
             composeTestRule.onNodeWithTag("home_claim_daily_reward").performScrollTo().assertIsDisplayed().performClick()
             composeTestRule.waitUntilExactlyOneExists(hasText("ได้รับรางวัลแล้ว!"), timeoutMillis = 5000)
             composeTestRule.onNodeWithText("ตกลง").performClick()
-            composeTestRule.onNodeWithTag("home_learning_journey_row").performScrollTo().assertIsDisplayed()
+            composeTestRule.onNodeWithTag("home_learning_journey_row").assertIsDisplayed()
+            composeTestRule.onNodeWithTag("nav_play").performClick()
+            composeTestRule.waitUntilExactlyOneExists(hasTestTag("home_continue_card"), timeoutMillis = 5000)
+            composeTestRule.onNodeWithTag("home_continue_card").assertIsDisplayed()
 
             // 2. Navigate to Collection -> verify POS & CEFR badges sit inside full-width card and never wrap onto multiple lines
             composeTestRule.onNodeWithTag("nav_collection").performClick()
@@ -282,10 +288,11 @@ class ExampleRobolectricTest {
                 ?.action?.invoke(cefrLayouts)
             assertEquals("Expected CEFR badge text to stay on a single line", 1, cefrLayouts.firstOrNull()?.lineCount ?: 1)
 
-            // 3. Navigate to Progress -> verify 1,162 achievements explorer renders without jank
+            // 3. Navigate to Progress -> scroll LazyColumn & verify 1,162 achievements explorer renders without jank
             composeTestRule.onNodeWithTag("nav_progress").performClick()
-            composeTestRule.waitUntilExactlyOneExists(hasTestTag("progress_achievements_header"), timeoutMillis = 5000)
-            composeTestRule.onNodeWithTag("progress_achievements_header").performScrollTo().assertIsDisplayed()
+            composeTestRule.waitUntilExactlyOneExists(hasTestTag("progress_lazy_list"), timeoutMillis = 5000)
+            composeTestRule.onNodeWithTag("progress_lazy_list").performScrollToNode(hasTestTag("progress_achievements_header"))
+            composeTestRule.onNodeWithTag("progress_achievements_header").assertIsDisplayed()
         } finally {
             closeContainerSafely(container, owner)
         }
@@ -317,7 +324,9 @@ class ExampleRobolectricTest {
                 }
             }
 
-            // 1. Quiz Mode uses Configure Menu icon button for 15-wordbook & POS filters, plus tactile options
+            // 1. Open Play Hub -> Quiz Mode uses Configure Menu icon button for 15-wordbook & POS filters, plus tactile options
+            composeTestRule.waitUntilExactlyOneExists(hasTestTag("nav_play"), timeoutMillis = 8000)
+            composeTestRule.onNodeWithTag("nav_play").performClick()
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("mode_quiz_card"), timeoutMillis = 8000)
             composeTestRule.onNodeWithTag("mode_quiz_card").performScrollTo().performClick()
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("quiz_option_0"), timeoutMillis = 8000)
@@ -389,7 +398,9 @@ class ExampleRobolectricTest {
                 }
             }
 
-            // Open Flashcards mode from Home
+            // Open Play Hub -> Open Flashcards mode
+            composeTestRule.waitUntilExactlyOneExists(hasTestTag("nav_play"), timeoutMillis = 8000)
+            composeTestRule.onNodeWithTag("nav_play").performClick()
             composeTestRule.waitUntilExactlyOneExists(hasTestTag("mode_flashcards_card"), timeoutMillis = 8000)
             composeTestRule.onNodeWithTag("mode_flashcards_card").performScrollTo().performClick()
 

@@ -1,15 +1,16 @@
-# English Flashcard — Build, Content Pipeline & Maintenance Guide
+# VOCABLOOM — Build, Content Pipeline & Maintenance Guide
 
 ## 1. Android Build & Environment
 - Open the project in Android Studio or build via `gradle assembleDebug` / `gradle :app:testDebugUnitTest`.
-- **Optional Supabase Content Sync**:
-  - Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the **AI Studio Secrets panel** (or `.env` locally; never commit `.env` and never include a Supabase `service_role` key or PostgreSQL `DIRECT_URL`/`DATABASE_URL` in the APK).
-  - Without Supabase configured, the app runs 100% offline using the bundled open-source + curated starter vocabulary dataset (`v2.0.0`, 562 POS-separated word entries across CEFR `A1–C2`, all 6 parts of speech, and all 15 wordbooks).
+- **Supabase Content & Source-Game Sync**:
+  - Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the **AI Studio Secrets panel** (or `.env` locally; GitHub Actions release builds inject `.env` cleanly from Repository Secrets while `app/build.gradle.kts` explicitly ignores `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, and `DIRECT_URL` so privileged keys are never compiled into `BuildConfig`).
+  - Without Supabase configured, the app runs 100% offline using the bundled bilingual starter vocabulary dataset and explicitly reports `UpdateCheckState.Error` with a retry button in **Updates** rather than silently claiming to be up to date.
 
 ## 2. Supabase Migrations & Automated Corpus Seeding
 1. Run migrations in order (either automatically via the seeder script below, or manually in the Supabase SQL Editor):
    - `supabase/migrations/001_initial_schema.sql` — canonical vocabulary tables, `published_dataset_manifest` / `published_word_entries` views, and read-only RLS policies.
    - `supabase/migrations/002_wordbooks_and_c2.sql` — creates the `wordbooks` catalog table (with RLS + views), expands classification schemes for all 15 wordbooks (`oxford_3000`, `oxford_5000`, `cefr`, `a_level`, `tgat`, `ielts`, `cambridge_evp`, `gse`, `toefl`, `toeic`, `sat_gre_gmat`, `awl`, `ngsl`, `sight_words`, `cu_tep`, `tu_get`), and supports CEFR `A1–C2`.
+   - `supabase/migrations/003_source_game_releases.sql` — creates `source_game_releases` + `published_source_game_manifest` view, exposes `release_id` and `content_revision` on `published_dataset_manifest`, adds `release_seq` monotonic sequence tracking, and enables `datasets`, `source-game`, and `media` buckets without `min_app_version` blocking older app clients (e.g. `2.2.0` / `2.3.0` / `3.0.0`).
 2. **Automated Migration & Seed via `DIRECT_URL` or `DATABASE_URL`**:
    ```bash
    export DIRECT_URL="postgresql://postgres:<password>@db.<project>.supabase.co:5432/postgres"
@@ -18,9 +19,9 @@
    ```
    Useful flags:
    - `--dry-run`: Validates migrations and generates `scripts/content_pipeline/data/seed_all.sql` without connecting to Postgres.
-   - `--rebuild-corpus`: Re-downloads and rebuilds `scripts/content_pipeline/data/full_corpus.json` (6,582 entries), `app/src/main/assets/starter_dataset.json` (562 entries), and `dist/2.0.0/dataset.zip` before generating SQL / pushing.
-3. Create public read-only Storage buckets (`datasets` and `media`) for `.zip` dataset packages (`dist/2.0.0/dataset.zip`) and `.mp3` pronunciation assets if distributing updates via Supabase Storage.
-4. No player account or progress tables are created in Supabase; SRS, XP, streaks, quests, achievements, favorites, collections, and settings remain local-only in Room & DataStore.
+   - `--rebuild-corpus`: Re-downloads and rebuilds `scripts/content_pipeline/data/full_corpus.json`, `app/src/main/assets/starter_dataset.json`, and `dist/<ver>/dataset.zip` before generating SQL / pushing.
+3. Upload `.zip` packages to Storage buckets (`datasets` and `source-game`) using bucket-relative paths (`package_path`); `SupabaseContentService` deduplicates bucket prefixes automatically and classifies un-uploaded optional packs as `ModuleDownloadState.PackageNotReady` with a retry action.
+4. No player account or progress tables are created in Supabase; SRS, XP, streaks, quests, achievements, journey nodes, monthly badges, favorites, collections, and settings remain local-only in Room (`version = 6`) & DataStore.
 
 ## 3. Open-Source Corpus Builder & Content Pipeline CLI
 - **Build Multi-Wordbook Open Corpus**:

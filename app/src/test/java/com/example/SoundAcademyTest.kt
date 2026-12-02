@@ -141,7 +141,8 @@ class SoundAcademyTest {
                 AppDatabase.MIGRATION_1_2,
                 AppDatabase.MIGRATION_2_3,
                 AppDatabase.MIGRATION_3_4,
-                AppDatabase.MIGRATION_4_5
+                AppDatabase.MIGRATION_4_5,
+                AppDatabase.MIGRATION_5_6
             )
             .allowMainThreadQueries()
             .build()
@@ -254,12 +255,15 @@ class SoundAcademyTest {
                 }
             }
 
-            // 4 top-level tabs preserved; Flashcards unlocked; Sound Academy featured with "แนะนำ"
-            composeTestRule.waitUntilExactlyOneExists(hasTestTag("mode_sound_academy_card"), timeoutMillis = 8000)
+            // 5 top-level tabs preserved; navigate to Play Hub -> Flashcards unlocked; Sound Academy featured with "แนะนำ"
+            composeTestRule.waitUntilExactlyOneExists(hasTestTag("nav_play"), timeoutMillis = 8000)
             composeTestRule.onNodeWithTag("nav_menu").assertIsDisplayed()
             composeTestRule.onNodeWithTag("nav_collection").assertIsDisplayed()
+            composeTestRule.onNodeWithTag("nav_play").assertIsDisplayed()
             composeTestRule.onNodeWithTag("nav_progress").assertIsDisplayed()
             composeTestRule.onNodeWithTag("nav_profile").assertIsDisplayed()
+            composeTestRule.onNodeWithTag("nav_play").performClick()
+            composeTestRule.waitUntilExactlyOneExists(hasTestTag("mode_sound_academy_card"), timeoutMillis = 8000)
             composeTestRule.onNodeWithTag("mode_flashcards_card").performScrollTo().assertIsDisplayed()
             composeTestRule.onNodeWithTag("mode_sound_academy_card").performScrollTo().assertIsDisplayed()
             composeTestRule.onNode(

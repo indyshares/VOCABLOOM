@@ -1,7 +1,6 @@
 package com.example.ui.navigation
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,13 +14,14 @@ import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -37,10 +37,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -67,6 +70,7 @@ import com.example.ui.screens.GameMenuScreen
 import com.example.ui.screens.InventoryAndMascotScreen
 import com.example.ui.screens.LevelProgressionScreen
 import com.example.ui.screens.MissionsAndLedgerScreen
+import com.example.ui.screens.PlayHubScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.ProgressScreen
 import com.example.ui.screens.PronunciationScreen
@@ -76,6 +80,7 @@ import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SoundAcademyHubScreen
 import com.example.ui.screens.SoundLessonScreen
 import com.example.ui.screens.SoundModuleDetailScreen
+import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.UpdatesScreen
 import com.example.ui.screens.WelcomeScreen
 import com.example.ui.theme.ClayTheme
@@ -92,8 +97,10 @@ import com.example.ui.viewmodel.SoundAcademyViewModel
 import com.example.ui.viewmodel.UpdatesAndSettingsViewModel
 
 object AppRoutes {
+    const val SPLASH = "splash"
     const val MENU = "game_menu"
     const val COLLECTION = "collection"
+    const val PLAY_HUB = "play_hub"
     const val PROGRESS = "progress"
     const val PROFILE = "profile"
     const val UPDATES = "updates"
@@ -126,6 +133,7 @@ private data class TopLevelTab(
 private val topLevelTabs = listOf(
     TopLevelTab(AppRoutes.MENU, "nav_menu", Icons.Rounded.Home, Icons.Outlined.Home, "nav_menu"),
     TopLevelTab(AppRoutes.COLLECTION, "nav_collection", Icons.Rounded.AutoStories, Icons.Outlined.AutoStories, "nav_collection"),
+    TopLevelTab(AppRoutes.PLAY_HUB, "nav_play", Icons.Rounded.SportsEsports, Icons.Outlined.SportsEsports, "nav_play"),
     TopLevelTab(AppRoutes.PROGRESS, "nav_progress", Icons.Rounded.BarChart, Icons.Outlined.BarChart, "nav_progress"),
     TopLevelTab(AppRoutes.PROFILE, "nav_profile", Icons.Rounded.Person, Icons.Outlined.Person, "nav_profile")
 )
@@ -137,22 +145,25 @@ fun EnglishFlashcardApp(
 ) {
     val homeState by mainViewModel.homeState.collectAsStateWithLifecycle()
     val c = ClayTheme.colors
-
-    if (!homeState.isLoaded) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(c.background),
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator(color = c.primary)
-        }
-        return
-    }
+    var splashCompleted by rememberSaveable { mutableStateOf(false) }
 
     val strings = rememberAppStrings(homeState.settings.language)
 
     CompositionLocalProvider(LocalAppStrings provides strings) {
+        if (!homeState.isLoaded || !splashCompleted) {
+            SplashScreen(
+                isAppLoaded = homeState.isLoaded,
+                hasCompletedOnboarding = homeState.settings.hasCompletedOnboarding,
+                equippedCosmetics = homeState.equippedCosmetics,
+                motionQuality = homeState.settings.motionQuality,
+                onNavigateNext = { splashCompleted = true },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+            )
+            return@CompositionLocalProvider
+        }
+
         if (!homeState.settings.hasCompletedOnboarding) {
             WelcomeScreen(
                 selectedLanguage = homeState.settings.language,
@@ -181,6 +192,7 @@ fun EnglishFlashcardApp(
                 routeBase == AppRoutes.PRONUNCIATION -> BgmTrackId.PRONUNCIATION
                 routeBase == AppRoutes.REVIEW -> BgmTrackId.SRS_REVIEW
                 routeBase == AppRoutes.CUSTOM_PLAY ||
+                    routeBase == AppRoutes.PLAY_HUB ||
                     routeBase == AppRoutes.COLLECTION ||
                     routeBase == AppRoutes.SOUND_ACADEMY ||
                     routeBase.startsWith(AppRoutes.SOUND_ACADEMY_MODULE) ||
@@ -207,10 +219,15 @@ fun EnglishFlashcardApp(
             }
         }
 
-        fun launchLearningMode(route: String, custom: Boolean = false) {
+        fun launchLearningMode(
+            route: String,
+            custom: Boolean = false,
+            cefr: String = "",
+            nodeId: String = ""
+        ) {
             val clean = route.substringBefore("?")
             mainViewModel.recordContinueActivity(clean)
-            navController.navigate("$clean?custom=$custom")
+            navController.navigate("$clean?custom=$custom&cefr=$cefr&nodeId=$nodeId")
         }
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -258,7 +275,14 @@ fun EnglishFlashcardApp(
                                                 )
                                             }
                                         },
-                                        label = { Text(label, maxLines = 1, softWrap = false) },
+                                        label = {
+                                            Text(
+                                                text = label,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        },
                                         modifier = Modifier.testTag(tab.testTag)
                                     )
                                 }
@@ -304,7 +328,14 @@ fun EnglishFlashcardApp(
                                             )
                                         }
                                     },
-                                    label = { Text(label, maxLines = 1, softWrap = false) },
+                                    label = {
+                                        Text(
+                                            text = label,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
                                     modifier = Modifier.testTag(tab.testTag)
                                 )
                             }
@@ -320,7 +351,28 @@ fun EnglishFlashcardApp(
                         composable(AppRoutes.MENU) {
                             GameMenuScreen(
                                 state = homeState,
-                                onPlayFlashcards = { launchLearningMode(AppRoutes.FLASHCARDS) },
+                                onLaunchJourneyNode = { route, cefr, nodeId ->
+                                    when (route) {
+                                        "quiz", AppRoutes.QUIZ -> launchLearningMode(AppRoutes.QUIZ, cefr = cefr, nodeId = nodeId)
+                                        "pronunciation", AppRoutes.PRONUNCIATION -> launchLearningMode(AppRoutes.PRONUNCIATION, cefr = cefr, nodeId = nodeId)
+                                        "review", AppRoutes.REVIEW -> launchLearningMode(AppRoutes.REVIEW, cefr = cefr, nodeId = nodeId)
+                                        else -> launchLearningMode(AppRoutes.FLASHCARDS, cefr = cefr, nodeId = nodeId)
+                                    }
+                                },
+                                onClaimJourneyChest = { mainViewModel.claimJourneyChest(it) },
+                                onOpenCollection = { navigateToTab(AppRoutes.COLLECTION) },
+                                onOpenProfile = { navigateToTab(AppRoutes.PROFILE) },
+                                onOpenProgress = { navigateToTab(AppRoutes.PROGRESS) },
+                                onClaimDailyReward = { mainViewModel.claimDailyReward() },
+                                onDismissRewardPopup = { mainViewModel.dismissRewardPopup() },
+                                onDismissLevelUp = { mainViewModel.dismissLevelUp() },
+                                onMascotTap = { mainViewModel.playMascotTapReaction() }
+                            )
+                        }
+
+                        composable(AppRoutes.PLAY_HUB) {
+                            PlayHubScreen(
+                                state = homeState,
                                 onPlayContinue = { modeRoute ->
                                     when (modeRoute) {
                                         "quiz", AppRoutes.QUIZ -> launchLearningMode(AppRoutes.QUIZ)
@@ -329,20 +381,12 @@ fun EnglishFlashcardApp(
                                         else -> launchLearningMode(AppRoutes.FLASHCARDS)
                                     }
                                 },
-                                onOpenCustomPlay = { navController.navigate(AppRoutes.CUSTOM_PLAY) },
+                                onPlayFlashcards = { launchLearningMode(AppRoutes.FLASHCARDS) },
                                 onOpenQuiz = { launchLearningMode(AppRoutes.QUIZ) },
                                 onOpenPronunciation = { launchLearningMode(AppRoutes.PRONUNCIATION) },
                                 onOpenReview = { launchLearningMode(AppRoutes.REVIEW) },
-                                onOpenCollection = { navigateToTab(AppRoutes.COLLECTION) },
-                                onOpenProfile = { navigateToTab(AppRoutes.PROFILE) },
-                                onOpenProgress = { navigateToTab(AppRoutes.PROGRESS) },
-                                onClaimQuest = { mainViewModel.claimQuest(it) },
-                                onClaimDailyReward = { mainViewModel.claimDailyReward() },
-                                onDismissRewardPopup = { mainViewModel.dismissRewardPopup() },
-                                onDismissLevelUp = { mainViewModel.dismissLevelUp() },
-                                onOpenMissionsHub = { navController.navigate(AppRoutes.MISSIONS_LEDGER) },
-                                onMascotTap = { mainViewModel.playMascotTapReaction() },
-                                onOpenSoundAcademy = { navController.navigate(AppRoutes.SOUND_ACADEMY) }
+                                onOpenSoundAcademy = { navController.navigate(AppRoutes.SOUND_ACADEMY) },
+                                onOpenCustomPlay = { navController.navigate(AppRoutes.CUSTOM_PLAY) }
                             )
                         }
 
@@ -488,12 +532,23 @@ fun EnglishFlashcardApp(
                         }
 
                         composable(
-                            route = "${AppRoutes.FLASHCARDS}?custom={custom}",
-                            arguments = listOf(navArgument("custom") { type = NavType.BoolType; defaultValue = false })
+                            route = "${AppRoutes.FLASHCARDS}?custom={custom}&cefr={cefr}&nodeId={nodeId}",
+                            arguments = listOf(
+                                navArgument("custom") { type = NavType.BoolType; defaultValue = false },
+                                navArgument("cefr") { type = NavType.StringType; defaultValue = "" },
+                                navArgument("nodeId") { type = NavType.StringType; defaultValue = "" }
+                            )
                         ) { backStack ->
                             val useCustom = backStack.arguments?.getBoolean("custom") ?: false
+                            val cefr = backStack.arguments?.getString("cefr").orEmpty().ifBlank { null }
+                            val nodeId = backStack.arguments?.getString("nodeId").orEmpty().ifBlank { null }
                             val vm: FlashcardsViewModel = viewModel(
-                                factory = FlashcardsViewModel.Factory(container, useCustomFilter = useCustom)
+                                factory = FlashcardsViewModel.Factory(
+                                    container = container,
+                                    useCustomFilter = useCustom,
+                                    initialCefr = cefr,
+                                    journeyNodeId = nodeId
+                                )
                             )
                             FlashcardsScreen(
                                 viewModel = vm,
@@ -504,12 +559,23 @@ fun EnglishFlashcardApp(
                         }
 
                         composable(
-                            route = "${AppRoutes.QUIZ}?custom={custom}",
-                            arguments = listOf(navArgument("custom") { type = NavType.BoolType; defaultValue = false })
+                            route = "${AppRoutes.QUIZ}?custom={custom}&cefr={cefr}&nodeId={nodeId}",
+                            arguments = listOf(
+                                navArgument("custom") { type = NavType.BoolType; defaultValue = false },
+                                navArgument("cefr") { type = NavType.StringType; defaultValue = "" },
+                                navArgument("nodeId") { type = NavType.StringType; defaultValue = "" }
+                            )
                         ) { backStack ->
                             val useCustom = backStack.arguments?.getBoolean("custom") ?: false
+                            val cefr = backStack.arguments?.getString("cefr").orEmpty().ifBlank { null }
+                            val nodeId = backStack.arguments?.getString("nodeId").orEmpty().ifBlank { null }
                             val vm: QuizViewModel = viewModel(
-                                factory = QuizViewModel.Factory(container, useCustomFilter = useCustom)
+                                factory = QuizViewModel.Factory(
+                                    container = container,
+                                    useCustomFilter = useCustom,
+                                    initialCefr = cefr,
+                                    journeyNodeId = nodeId
+                                )
                             )
                             QuizScreen(
                                 viewModel = vm,
@@ -520,12 +586,23 @@ fun EnglishFlashcardApp(
                         }
 
                         composable(
-                            route = "${AppRoutes.PRONUNCIATION}?custom={custom}",
-                            arguments = listOf(navArgument("custom") { type = NavType.BoolType; defaultValue = false })
+                            route = "${AppRoutes.PRONUNCIATION}?custom={custom}&cefr={cefr}&nodeId={nodeId}",
+                            arguments = listOf(
+                                navArgument("custom") { type = NavType.BoolType; defaultValue = false },
+                                navArgument("cefr") { type = NavType.StringType; defaultValue = "" },
+                                navArgument("nodeId") { type = NavType.StringType; defaultValue = "" }
+                            )
                         ) { backStack ->
                             val useCustom = backStack.arguments?.getBoolean("custom") ?: false
+                            val cefr = backStack.arguments?.getString("cefr").orEmpty().ifBlank { null }
+                            val nodeId = backStack.arguments?.getString("nodeId").orEmpty().ifBlank { null }
                             val vm: PronunciationViewModel = viewModel(
-                                factory = PronunciationViewModel.Factory(container, useCustomFilter = useCustom)
+                                factory = PronunciationViewModel.Factory(
+                                    container = container,
+                                    useCustomFilter = useCustom,
+                                    initialCefr = cefr,
+                                    journeyNodeId = nodeId
+                                )
                             )
                             PronunciationScreen(
                                 viewModel = vm,
@@ -536,12 +613,23 @@ fun EnglishFlashcardApp(
                         }
 
                         composable(
-                            route = "${AppRoutes.REVIEW}?custom={custom}",
-                            arguments = listOf(navArgument("custom") { type = NavType.BoolType; defaultValue = false })
+                            route = "${AppRoutes.REVIEW}?custom={custom}&cefr={cefr}&nodeId={nodeId}",
+                            arguments = listOf(
+                                navArgument("custom") { type = NavType.BoolType; defaultValue = false },
+                                navArgument("cefr") { type = NavType.StringType; defaultValue = "" },
+                                navArgument("nodeId") { type = NavType.StringType; defaultValue = "" }
+                            )
                         ) { backStack ->
                             val useCustom = backStack.arguments?.getBoolean("custom") ?: false
+                            val cefr = backStack.arguments?.getString("cefr").orEmpty().ifBlank { null }
+                            val nodeId = backStack.arguments?.getString("nodeId").orEmpty().ifBlank { null }
                             val vm: ReviewViewModel = viewModel(
-                                factory = ReviewViewModel.Factory(container, useCustomFilter = useCustom)
+                                factory = ReviewViewModel.Factory(
+                                    container = container,
+                                    useCustomFilter = useCustom,
+                                    initialCefr = cefr,
+                                    journeyNodeId = nodeId
+                                )
                             )
                             ReviewScreen(
                                 viewModel = vm,

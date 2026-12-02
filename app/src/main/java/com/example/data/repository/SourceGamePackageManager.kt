@@ -91,8 +91,11 @@ class SourceGamePackageManager(
         manifests.map { manifest ->
             val inst = installedMap[manifest.moduleId]?.toDomain()
             val dState = states[manifest.moduleId] ?: ModuleDownloadState.Idle
-            val isNewer = inst == null || DatasetValidator.isNewerVersion(manifest.version, inst.version)
-            val hasRemoteUpdate = manifest.packageUrl.isNotBlank() && isNewer
+            val hasRemoteUpdate = if (manifest.releaseSeq > 0L) {
+                inst == null || manifest.releaseSeq > inst.releaseSeq
+            } else {
+                inst == null || DatasetValidator.isNewerVersion(manifest.version, inst.version)
+            }
             val canRollback = inst?.previousVersion != null &&
                 inst.previousDirPath != null &&
                 File(inst.previousDirPath).exists()
@@ -142,6 +145,7 @@ class SourceGamePackageManager(
             val coreEntity = InstalledSourcePackageEntity(
                 moduleId = SourceGameModuleId.CORE.id,
                 version = coreManifest?.version ?: "2.2.0",
+                releaseSeq = coreManifest?.releaseSeq ?: 0L,
                 previousVersion = null,
                 activeDirPath = "assets://source_game/core",
                 previousDirPath = null,
@@ -200,6 +204,7 @@ class SourceGamePackageManager(
             val saPkg = InstalledSourcePackageEntity(
                 moduleId = SourceGameModuleId.SOUND_ACADEMY_CORE.id,
                 version = saManifest?.version ?: "2.2.0",
+                releaseSeq = saManifest?.releaseSeq ?: 0L,
                 previousVersion = null,
                 activeDirPath = "assets://source_game/sound_academy",
                 previousDirPath = null,
@@ -310,16 +315,14 @@ class SourceGamePackageManager(
                 return@withContext Result.failure(IllegalStateException(msg))
             }
 
-            val appVer = getAppVersionName()
-            val compat = checkAppCompatibility(manifest, appVer)
-            if (compat != null) {
-                setDownloadState(moduleId, ModuleDownloadState.Failed(compat, canRetry = false))
-                return@withContext Result.failure(IllegalStateException(compat))
+            val resolvedUrl = manifest.packageUrl.ifBlank {
+                if (manifest.packagePath.isNotBlank() && remoteService.isConfigured()) {
+                    remoteService.resolvePackageUrl(manifest.packagePath, "source-game")
+                } else ""
             }
-
-            if (manifest.packageUrl.isBlank()) {
-                val msg = "แพ็กเกจเพิ่มเติมเวอร์ชัน ${manifest.version} ยังไม่มีไฟล์อัปโหลดบนเซิร์ฟเวอร์ (ระบบกราฟิกและเสียงในเครื่องพร้อมใช้งานอยู่แล้ว)"
-                setDownloadState(moduleId, ModuleDownloadState.Failed(msg, canRetry = false))
+            if (resolvedUrl.isBlank()) {
+                val msg = "แพ็กเกจเสริม v${manifest.version} ยังไม่มีไฟล์อัปโหลดบนเซิร์ฟเวอร์ (ระบบในเครื่องยังใช้งานได้ปกติ)"
+                setDownloadState(moduleId, ModuleDownloadState.PackageNotReady(manifest.version, msg))
                 return@withContext Result.failure(IllegalStateException(msg))
             }
 
@@ -341,7 +344,7 @@ class SourceGamePackageManager(
                     ModuleDownloadState.Downloading(existingBytes, manifest.packageSizeBytes, 0)
                 )
 
-                val reqBuilder = Request.Builder().url(manifest.packageUrl).get()
+                val reqBuilder = Request.Builder().url(resolvedUrl).get()
                 if (existingBytes > 0L) {
                     reqBuilder.addHeader("Range", "bytes=$existingBytes-")
                 }
@@ -353,7 +356,9 @@ class SourceGamePackageManager(
                             partFile.delete()
                             existingBytes = 0L
                         } else {
-                            throw IllegalStateException("HTTP ${response.code}")
+                            val snippet = response.body?.string()?.trim()?.take(200).orEmpty()
+                            val detail = if (snippet.isNotBlank()) ": $snippet" else ""
+                            throw IllegalStateException("HTTP ${response.code}$detail")
                         }
                     }
 
@@ -430,13 +435,6 @@ class SourceGamePackageManager(
         manifest: ContentModuleManifest
     ): Result<InstalledSourcePackage> = withContext(Dispatchers.IO) {
         val moduleId = manifest.moduleId
-        val compatErr = checkAppCompatibility(manifest, getAppVersionName())
-        if (compatErr != null) {
-            setDownloadState(moduleId, ModuleDownloadState.Failed(compatErr, canRetry = false))
-            logFailureHistory(manifest, compatErr)
-            return@withContext Result.failure(IllegalStateException(compatErr))
-        }
-
         setDownloadState(moduleId, ModuleDownloadState.Verifying)
         val (valid, integrityErr) = DatasetValidator.verifyFileIntegrity(
             file = packageFile,
@@ -500,6 +498,7 @@ class SourceGamePackageManager(
             val installedEntity = InstalledSourcePackageEntity(
                 moduleId = moduleId,
                 version = manifest.version,
+                releaseSeq = manifest.releaseSeq,
                 previousVersion = if (hadPrevious) previousPkg?.version else previousPkg?.previousVersion,
                 activeDirPath = activeDir.absolutePath,
                 previousDirPath = if (hadPrevious && previousDir.exists()) previousDir.absolutePath else null,
@@ -742,6 +741,8 @@ class SourceGamePackageManager(
                     nameTh = obj.getString("name_th"),
                     nameEn = obj.getString("name_en"),
                     version = obj.getString("version"),
+                    releaseSeq = obj.optLong("release_seq", 0L),
+                    packagePath = obj.optString("package_path", ""),
                     schemaVersion = root.optInt("source_game_schema_version", 1),
                     minAppVersion = obj.optString("min_app_version", "1.0.0"),
                     maxAppVersion = obj.optString("max_app_version", ""),
@@ -871,6 +872,7 @@ class SourceGamePackageManager(
     private fun InstalledSourcePackageEntity.toDomain() = InstalledSourcePackage(
         moduleId = moduleId,
         version = version,
+        releaseSeq = releaseSeq,
         previousVersion = previousVersion,
         activeDirPath = activeDirPath,
         previousDirPath = previousDirPath,
