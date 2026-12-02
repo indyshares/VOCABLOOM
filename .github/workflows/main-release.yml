@@ -1,10 +1,15 @@
 name: Release APK
 
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
-    push:
-      tags:
-        - 'v*'
+    inputs:
+      release_tag:
+        description: 'Release tag to build (for example: v3.1.0)'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -15,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -36,25 +43,43 @@ jobs:
           # sdkmanager breaks with SIGPIPE under `pipefail`.
           sdkmanager --install "build-tools;36.0.0" "platform-tools"
 
-      - name: Validate tag against build metadata
+      - name: Validate release tag against build metadata
+        env:
+          RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
           VERSION="$(grep -E '^[[:space:]]*versionName[[:space:]]*=' app/build.gradle.kts \
             | head -n1 | sed -E 's/.*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/')"
           CODE="$(grep -E '^[[:space:]]*versionCode[[:space:]]*=' app/build.gradle.kts \
             | head -n1 | sed -E 's/[^0-9]*([0-9]+).*/\1/')"
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
 
           [ -n "$VERSION" ] || { echo "::error::versionName missing in app/build.gradle.kts"; exit 1; }
           [ -n "$CODE" ] || { echo "::error::versionCode missing in app/build.gradle.kts"; exit 1; }
+
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            RELEASE_TAG="$RELEASE_TAG_INPUT"
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            RELEASE_TAG="$GITHUB_REF_NAME"
+          else
+            echo "::error::Workflow must run from a release tag."
+            exit 1
+          fi
+
+          [[ "$RELEASE_TAG" == v* ]] || {
+            echo "::error::Release tag must start with v (received: $RELEASE_TAG)"
+            exit 1
+          }
+
+          TAG_VERSION="${RELEASE_TAG#v}"
           [ "$TAG_VERSION" = "$VERSION" ] || {
-            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $VERSION"
+            echo "::error::Tag $RELEASE_TAG does not match versionName $VERSION"
             exit 1
           }
 
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "CODE=$CODE" >> "$GITHUB_ENV"
-          echo "Verified tag $GITHUB_REF_NAME against versionName $VERSION / versionCode $CODE"
+          echo "RELEASE_TAG=$RELEASE_TAG" >> "$GITHUB_ENV"
+          echo "Verified release $RELEASE_TAG against versionName $VERSION / versionCode $CODE"
 
       - name: Prepare release signing key
         env:
@@ -122,7 +147,7 @@ jobs:
       - name: Verify Supabase config is embedded
         run: |
           set -euo pipefail
-          BC=$(find app/build/generated/source/buildConfig/release -name BuildConfig.java | head -n1)
+          BC="$(find app/build/generated/source/buildConfig/release -name BuildConfig.java | head -n1)"
           [ -n "$BC" ] || { echo "::error::Release BuildConfig.java not found"; exit 1; }
           grep -q '\.supabase\.co' "$BC" \
             || { echo "::error::Supabase URL missing in release BuildConfig"; exit 1; }
@@ -134,11 +159,11 @@ jobs:
             echo "::error::Private credentials leaked into BuildConfig"
             exit 1
           fi
-          if unzip -p "$APK_VERIFIED" classes.dex | strings | grep -q 'your-project\.supabase\.co'; then
+          if unzip -p "$APK_VERIFIED" classes.dex | strings | grep 'your-project\.supabase\.co' >/dev/null; then
             echo "::error::Placeholder Supabase URL found in APK classes.dex"
             exit 1
           fi
-          if unzip -p "$APK_VERIFIED" classes.dex | strings | grep -qi 'service_role'; then
+          if unzip -p "$APK_VERIFIED" classes.dex | strings | grep -i 'service_role' >/dev/null; then
             echo "::error::Service role credential found in APK classes.dex"
             exit 1
           fi
@@ -157,7 +182,7 @@ jobs:
           echo "ASSET=$ASSET" >> "$GITHUB_ENV"
 
           cat > release-notes.md <<EOF
-          # VOCABLOOM ${GITHUB_REF_NAME}
+          # VOCABLOOM ${RELEASE_TAG}
 
           ## Download
           - \`VOCABLOOM-${VERSION}.apk\` (${SIZE} bytes)
@@ -169,19 +194,27 @@ jobs:
           - APK package, versionName, versionCode, and minSdk checked against source.
 
           ## Links
-          - Source: https://github.com/${GITHUB_REPOSITORY}/tree/${GITHUB_REF_NAME}
+          - Source: https://github.com/${GITHUB_REPOSITORY}/tree/${RELEASE_TAG}
           - Documentation: https://github.com/${GITHUB_REPOSITORY}#readme
           EOF
 
           echo "Asset prepared: $ASSET ($SIZE bytes, SHA256 $SHA)"
 
-      - name: Create GitHub Release
+      - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh release create "$GITHUB_REF_NAME" \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "VOCABLOOM $GITHUB_REF_NAME" \
-            --notes-file release-notes.md \
-            "$ASSET"
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --clobber \
+              "$ASSET"
+          else
+            gh release create "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "VOCABLOOM $RELEASE_TAG" \
+              --notes-file release-notes.md \
+              "$ASSET"
+          fi
