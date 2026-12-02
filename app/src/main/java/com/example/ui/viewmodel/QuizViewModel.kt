@@ -37,9 +37,7 @@ data class QuizUiState(
 
 class QuizViewModel(
     private val container: AppContainer,
-    private val useCustomFilter: Boolean = false,
-    private val initialCefr: String? = null,
-    private val journeyNodeId: String? = null
+    private val useCustomFilter: Boolean = false
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(QuizUiState())
@@ -48,10 +46,10 @@ class QuizViewModel(
     private var sessionStartMs: Long = System.currentTimeMillis()
 
     init {
-        when {
-            useCustomFilter -> startQuizWithFilter(container.customPlayFilter.value)
-            !initialCefr.isNullOrBlank() -> startQuiz(initialCefr)
-            else -> startQuiz(null)
+        if (useCustomFilter) {
+            startQuizWithFilter(container.customPlayFilter.value)
+        } else {
+            startQuiz(null)
         }
     }
 
@@ -158,17 +156,6 @@ class QuizViewModel(
         }
     }
 
-    fun selectOption(optionIndex: Int) {
-        val state = _uiState.value
-        if (state.isAnswerSubmitted || state.currentQuestion == null) return
-        _uiState.update { it.copy(selectedOptionIndex = optionIndex) }
-    }
-
-    fun submitSelectedOption() {
-        val selected = _uiState.value.selectedOptionIndex ?: return
-        submitAnswer(selected)
-    }
-
     fun submitAnswer(optionIndex: Int) {
         val state = _uiState.value
         val question = state.currentQuestion ?: return
@@ -251,24 +238,16 @@ class QuizViewModel(
                     totalCount = state.questions.size,
                     durationMs = duration
                 )
-                if (!journeyNodeId.isNullOrBlank()) {
-                    val pct = if (state.questions.isNotEmpty()) {
-                        (state.correctCount * 100) / state.questions.size
-                    } else 100
-                    container.gamificationRepository.recordJourneyNodeCompletion(journeyNodeId, pct)
-                }
             }
         }
     }
 
     class Factory(
         private val container: AppContainer,
-        private val useCustomFilter: Boolean = false,
-        private val initialCefr: String? = null,
-        private val journeyNodeId: String? = null
+        private val useCustomFilter: Boolean = false
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            QuizViewModel(container, useCustomFilter, initialCefr, journeyNodeId) as T
+            QuizViewModel(container, useCustomFilter) as T
     }
 }

@@ -51,84 +51,6 @@ data class LearningJourneyRealm(
         get() = if (totalWords > 0) (learnedWords.toFloat() / totalWords.toFloat()).coerceIn(0f, 1f) else 0f
 }
 
-enum class JourneyNodeType {
-    VOCAB_INTRO,
-    FLASHCARDS,
-    QUIZ,
-    PRONUNCIATION,
-    SRS_REVIEW,
-    BOSS_CHALLENGE,
-    TREASURE_CHEST
-}
-
-enum class JourneyNodeStatus {
-    LOCKED,
-    AVAILABLE,
-    COMPLETED,
-    MASTERED
-}
-
-data class JourneyPathNode(
-    val nodeId: String,
-    val unitCefr: String,
-    val nodeIndex: Int,
-    val titleEn: String,
-    val titleTh: String,
-    val subtitleEn: String,
-    val subtitleTh: String,
-    val type: JourneyNodeType,
-    val status: JourneyNodeStatus,
-    val starsEarned: Int = 0,
-    val bestScorePercent: Int = 0,
-    val completionsCount: Int = 0,
-    val chestClaimed: Boolean = false,
-    val chestCoinReward: Int = 40,
-    val chestXpReward: Int = 35,
-    val targetRoute: String = "flashcards"
-)
-
-data class JourneyUnitSection(
-    val cefrLevel: String,
-    val sectionNumber: Int,
-    val unitNumber: Int,
-    val titleEn: String,
-    val titleTh: String,
-    val subtitleEn: String,
-    val subtitleTh: String,
-    val guidebookSummaryTh: String,
-    val guidebookSummaryEn: String,
-    val keyWordHints: List<String>,
-    val accentColorHex: Long,
-    val nodes: List<JourneyPathNode>,
-    val totalWords: Int,
-    val learnedWords: Int,
-    val starsEarned: Int,
-    val starsTotal: Int,
-    val isUnlocked: Boolean
-)
-
-data class MonthlyBadge(
-    val badgeId: String,
-    val year: Int,
-    val month: Int,
-    val titleEn: String,
-    val titleTh: String,
-    val themeColorHex: Long,
-    val xpProgress: Int,
-    val xpTarget: Int,
-    val lessonsCompleted: Int,
-    val lessonsTarget: Int,
-    val isUnlocked: Boolean,
-    val unlockedAtMs: Long? = null
-) {
-    val progressFraction: Float
-        get() {
-            val xpFrac = if (xpTarget > 0) xpProgress.toFloat() / xpTarget.toFloat() else 0f
-            val lessonFrac = if (lessonsTarget > 0) lessonsCompleted.toFloat() / lessonsTarget.toFloat() else 0f
-            return maxOf(xpFrac, lessonFrac).coerceIn(0f, 1f)
-        }
-}
-
 data class LevelInfo(
     val level: Int,
     val title: String,
@@ -265,7 +187,5 @@ data class PersonalStats(
     val recentXpHistory: List<ProgressEvent> = emptyList(),
     val activeDates: Set<String> = emptySet(),
     val journeys: List<LearningJourneyRealm> = emptyList(),
-    val todayLearnedCount: Int = 0,
-    val journeyUnits: List<JourneyUnitSection> = emptyList(),
-    val monthlyBadges: List<MonthlyBadge> = emptyList()
+    val todayLearnedCount: Int = 0
 )

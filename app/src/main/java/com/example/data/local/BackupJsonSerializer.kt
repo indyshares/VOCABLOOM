@@ -32,9 +32,7 @@ data class ParsedBackupData(
     val equippedCosmetics: List<EquippedCosmeticEntity> = emptyList(),
     val claimedLevelRewards: List<ClaimedLevelRewardEntity> = emptyList(),
     val rewardLedger: List<RewardLedgerEntity> = emptyList(),
-    val missionHistory: List<PlayerMissionHistoryEntity> = emptyList(),
-    val journeyNodes: List<LearningJourneyNodeProgressEntity> = emptyList(),
-    val monthlyBadges: List<MonthlyBadgeProgressEntity> = emptyList()
+    val missionHistory: List<PlayerMissionHistoryEntity> = emptyList()
 )
 
 object BackupJsonSerializer {
@@ -57,9 +55,7 @@ object BackupJsonSerializer {
         equippedCosmetics: List<EquippedCosmeticEntity> = emptyList(),
         claimedLevelRewards: List<ClaimedLevelRewardEntity> = emptyList(),
         rewardLedger: List<RewardLedgerEntity> = emptyList(),
-        missionHistory: List<PlayerMissionHistoryEntity> = emptyList(),
-        journeyNodes: List<LearningJourneyNodeProgressEntity> = emptyList(),
-        monthlyBadges: List<MonthlyBadgeProgressEntity> = emptyList()
+        missionHistory: List<PlayerMissionHistoryEntity> = emptyList()
     ): String {
         val root = JSONObject()
         root.put("backupFormatVersion", CURRENT_BACKUP_FORMAT_VERSION)
@@ -285,38 +281,6 @@ object BackupJsonSerializer {
                     put("xpReward", mh.xpReward)
                     put("coinReward", mh.coinReward)
                     put("claimedAtMs", mh.claimedAtMs ?: JSONObject.NULL)
-                })
-            }
-        })
-
-        root.put("journeyNodes", JSONArray().apply {
-            journeyNodes.forEach { jn ->
-                put(JSONObject().apply {
-                    put("nodeId", jn.nodeId)
-                    put("unitCefr", jn.unitCefr)
-                    put("nodeIndex", jn.nodeIndex)
-                    put("status", jn.status)
-                    put("starsEarned", jn.starsEarned)
-                    put("bestScorePercent", jn.bestScorePercent)
-                    put("completionsCount", jn.completionsCount)
-                    put("chestClaimed", jn.chestClaimed)
-                    put("updatedAtMs", jn.updatedAtMs)
-                })
-            }
-        })
-
-        root.put("monthlyBadges", JSONArray().apply {
-            monthlyBadges.forEach { mb ->
-                put(JSONObject().apply {
-                    put("badgeId", mb.badgeId)
-                    put("year", mb.year)
-                    put("month", mb.month)
-                    put("xpProgress", mb.xpProgress)
-                    put("xpTarget", mb.xpTarget)
-                    put("lessonsCompleted", mb.lessonsCompleted)
-                    put("lessonsTarget", mb.lessonsTarget)
-                    put("isUnlocked", mb.isUnlocked)
-                    put("unlockedAtMs", mb.unlockedAtMs ?: JSONObject.NULL)
                 })
             }
         })
@@ -632,40 +596,6 @@ object BackupJsonSerializer {
                 missingSourceModules = missingModules
             )
 
-            val journeyNodes = mutableListOf<LearningJourneyNodeProgressEntity>()
-            val jnArr = root.optJSONArray("journeyNodes") ?: JSONArray()
-            for (i in 0 until jnArr.length()) {
-                val jn = jnArr.getJSONObject(i)
-                journeyNodes += LearningJourneyNodeProgressEntity(
-                    nodeId = jn.getString("nodeId"),
-                    unitCefr = jn.optString("unitCefr", "A1"),
-                    nodeIndex = jn.optInt("nodeIndex", i),
-                    status = jn.optString("status", "AVAILABLE"),
-                    starsEarned = jn.optInt("starsEarned", 0).coerceIn(0, 3),
-                    bestScorePercent = jn.optInt("bestScorePercent", 0).coerceIn(0, 100),
-                    completionsCount = jn.optInt("completionsCount", 0).coerceAtLeast(0),
-                    chestClaimed = jn.optBoolean("chestClaimed", false),
-                    updatedAtMs = jn.optLong("updatedAtMs", 0L)
-                )
-            }
-
-            val monthlyBadges = mutableListOf<MonthlyBadgeProgressEntity>()
-            val mbArr = root.optJSONArray("monthlyBadges") ?: JSONArray()
-            for (i in 0 until mbArr.length()) {
-                val mb = mbArr.getJSONObject(i)
-                monthlyBadges += MonthlyBadgeProgressEntity(
-                    badgeId = mb.getString("badgeId"),
-                    year = mb.optInt("year", 2026),
-                    month = mb.optInt("month", 1).coerceIn(1, 12),
-                    xpProgress = mb.optInt("xpProgress", 0).coerceAtLeast(0),
-                    xpTarget = mb.optInt("xpTarget", 600).coerceAtLeast(1),
-                    lessonsCompleted = mb.optInt("lessonsCompleted", 0).coerceAtLeast(0),
-                    lessonsTarget = mb.optInt("lessonsTarget", 12).coerceAtLeast(1),
-                    isUnlocked = mb.optBoolean("isUnlocked", false),
-                    unlockedAtMs = if (mb.isNull("unlockedAtMs")) null else mb.optLong("unlockedAtMs")
-                )
-            }
-
             val parsed = ParsedBackupData(
                 formatVersion = version,
                 appVersion = appVersion,
@@ -685,9 +615,7 @@ object BackupJsonSerializer {
                 equippedCosmetics = equippedCosmetics,
                 claimedLevelRewards = claimedLevelRewards,
                 rewardLedger = rewardLedger,
-                missionHistory = missionHistory,
-                journeyNodes = journeyNodes,
-                monthlyBadges = monthlyBadges
+                missionHistory = missionHistory
             )
             validation to parsed
         } catch (e: Exception) {

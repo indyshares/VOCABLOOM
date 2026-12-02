@@ -42,9 +42,7 @@ data class FlashcardsUiState(
 
 class FlashcardsViewModel(
     private val container: AppContainer,
-    private val useCustomFilter: Boolean = false,
-    private val initialCefr: String? = null,
-    private val journeyNodeId: String? = null
+    private val useCustomFilter: Boolean = false
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FlashcardsUiState())
@@ -58,14 +56,10 @@ class FlashcardsViewModel(
     init {
         viewModelScope.launch {
             val settings = container.settingsRepository.settings.first()
-            val initialFilter = when {
-                useCustomFilter -> container.customPlayFilter.value
-                !initialCefr.isNullOrBlank() -> SessionFilter(
-                    cefrLevel = initialCefr,
-                    cefrLevels = setOf(initialCefr),
-                    sessionSize = settings.dailyGoalCards
-                )
-                else -> SessionFilter(sessionSize = settings.dailyGoalCards)
+            val initialFilter = if (useCustomFilter) {
+                container.customPlayFilter.value
+            } else {
+                SessionFilter(sessionSize = settings.dailyGoalCards)
             }
             _uiState.update {
                 it.copy(
@@ -249,11 +243,6 @@ class FlashcardsViewModel(
                 )
             } else {
                 MascotReactionBus.emit(MascotAnimationState.CELEBRATE, "flashcards_complete")
-                if (!journeyNodeId.isNullOrBlank()) {
-                    viewModelScope.launch {
-                        container.gamificationRepository.recordJourneyNodeCompletion(journeyNodeId, 100)
-                    }
-                }
                 state.copy(isSessionComplete = true)
             }
         }
@@ -316,12 +305,10 @@ class FlashcardsViewModel(
 
     class Factory(
         private val container: AppContainer,
-        private val useCustomFilter: Boolean = false,
-        private val initialCefr: String? = null,
-        private val journeyNodeId: String? = null
+        private val useCustomFilter: Boolean = false
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            FlashcardsViewModel(container, useCustomFilter, initialCefr, journeyNodeId) as T
+            FlashcardsViewModel(container, useCustomFilter) as T
     }
 }

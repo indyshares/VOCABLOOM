@@ -22,49 +22,16 @@ class SupabaseContentService(
     private val okHttpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(45, TimeUnit.SECONDS)
-        .build(),
-    private val baseUrlOverride: String? = null,
-    private val anonKeyOverride: String? = null
+        .build()
 ) {
-    private val baseUrl: String = (baseUrlOverride ?: BuildConfig.SUPABASE_URL).trim().trimEnd('/')
-    private val anonKey: String = (anonKeyOverride ?: BuildConfig.SUPABASE_ANON_KEY).trim()
+    private val baseUrl: String = BuildConfig.SUPABASE_URL.trim().trimEnd('/')
+    private val anonKey: String = BuildConfig.SUPABASE_ANON_KEY.trim()
 
-    fun isConfigured(): Boolean = isConfiguredValues(baseUrl, anonKey)
-
-    fun publicStorageUrl(bucket: String, path: String): String =
-        Companion.publicStorageUrl(baseUrl, bucket, path)
-
-    fun resolvePackageUrl(pathOrUrl: String, bucket: String): String =
-        Companion.resolvePackageUrl(baseUrl, pathOrUrl, bucket)
-
-    companion object {
-        fun isConfiguredValues(url: String, key: String): Boolean {
-            val cleanUrl = url.trim().trimEnd('/')
-            val cleanKey = key.trim()
-            return cleanUrl.startsWith("https://") &&
-                !cleanUrl.contains("your-project.supabase.co") &&
-                cleanKey.isNotBlank() &&
-                cleanKey != "your-public-anon-key"
-        }
-
-        fun publicStorageUrl(baseUrl: String, bucket: String, path: String): String {
-            var clean = path.trim().trimStart('/')
-            val bucketPrefix = "$bucket/"
-            while (clean.startsWith(bucketPrefix)) {
-                clean = clean.removePrefix(bucketPrefix).trimStart('/')
-            }
-            return "${baseUrl.trim().trimEnd('/')}/storage/v1/object/public/$bucket/$clean"
-        }
-
-        fun resolvePackageUrl(baseUrl: String, pathOrUrl: String, bucket: String): String {
-            val trimmed = pathOrUrl.trim()
-            if (trimmed.isBlank()) return ""
-            return if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-                trimmed
-            } else {
-                publicStorageUrl(baseUrl, bucket, trimmed)
-            }
-        }
+    fun isConfigured(): Boolean {
+        return baseUrl.startsWith("https://") &&
+            !baseUrl.contains("your-project.supabase.co") &&
+            anonKey.isNotBlank() &&
+            anonKey != "your-public-anon-key"
     }
 
     suspend fun fetchPublishedManifest(): Result<DatasetManifest> = withContext(Dispatchers.IO) {
@@ -91,19 +58,16 @@ class SupabaseContentService(
             } else {
                 notesRaw.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
             }
-            val releaseId = obj.optString("id", "").takeIf { it.isNotBlank() && it != "null" }
 
             Result.success(
                 DatasetManifest(
-                    releaseId = releaseId,
                     datasetVersion = obj.getString("version"),
-                    contentRevision = obj.optLong("content_revision", 0L),
-                    schemaVersion = obj.optInt("schema_version", 2),
+                    schemaVersion = obj.getInt("schema_version"),
                     publishedAt = obj.optString("published_at", ""),
                     releaseNotes = notes,
                     packagePath = obj.getString("package_path"),
                     packageSizeBytes = obj.optLong("package_size_bytes", 0L),
-                    sha256 = obj.optString("checksum_sha256", ""),
+                    sha256 = obj.getString("checksum_sha256"),
                     minimumAppVersion = obj.optString("min_app_version", "1.0.0"),
                     entryCount = obj.optInt("entry_count", 0)
                 )
@@ -128,10 +92,8 @@ class SupabaseContentService(
                 .build()
             okHttpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    val snippet = response.body?.string()?.trim()?.take(200).orEmpty()
-                    val detail = if (snippet.isNotBlank()) ": $snippet" else ""
                     return@withContext Result.failure(
-                        IllegalStateException("Update count check returned HTTP ${response.code}$detail")
+                        IllegalStateException("Update count check returned HTTP ${response.code}")
                     )
                 }
                 val contentRange = response.header("Content-Range") ?: ""
@@ -162,24 +124,15 @@ class SupabaseContentService(
                     val obj = arr.getJSONObject(i)
                     val moduleId = obj.getString("module_id")
                     val enumMeta = com.example.domain.model.SourceGameModuleId.fromId(moduleId)
-                    val packagePath = obj.optString("package_path", "").trim()
-                    val rawPackageUrl = obj.optString("package_url", "").trim()
-                    val resolvedUrl = when {
-                        rawPackageUrl.isNotBlank() -> resolvePackageUrl(rawPackageUrl, "source-game")
-                        packagePath.isNotBlank() -> resolvePackageUrl(packagePath, "source-game")
-                        else -> ""
-                    }
                     list += com.example.domain.model.ContentModuleManifest(
                         moduleId = moduleId,
                         nameTh = obj.optString("name_th", enumMeta?.titleTh ?: moduleId),
                         nameEn = obj.optString("name_en", enumMeta?.titleEn ?: moduleId),
                         version = obj.getString("version"),
-                        releaseSeq = obj.optLong("release_seq", 0L),
-                        packagePath = packagePath,
                         schemaVersion = obj.optInt("schema_version", 1),
                         minAppVersion = obj.optString("min_app_version", "1.0.0"),
                         maxAppVersion = obj.optString("max_app_version", ""),
-                        packageUrl = resolvedUrl,
+                        packageUrl = obj.optString("package_url", ""),
                         packageSizeBytes = obj.optLong("package_size_bytes", 0L),
                         sha256 = obj.optString("checksum_sha256", ""),
                         signatureSha256 = obj.optString("signature_sha256", ""),
@@ -207,9 +160,16 @@ class SupabaseContentService(
             return@withContext Result.failure(IllegalStateException("Update service is not configured."))
         }
         try {
-            val url = resolvePackageUrl(packagePath, "datasets")
-            if (url.isBlank()) {
-                return@withContext Result.failure(IllegalStateException("Empty package path."))
+            val url = if (packagePath.startsWith("http://") || packagePath.startsWith("https://")) {
+                packagePath.trim()
+            } else {
+                // package_path is bucket-relative (e.g. "3.0.0/dataset.zip"). Tolerate a
+                // legacy value that already includes the bucket prefix to avoid a 400.
+                val cleanPath = packagePath.trim()
+                    .trimStart('/')
+                    .removePrefix("datasets/")
+                    .trimStart('/')
+                "$baseUrl/storage/v1/object/public/datasets/$cleanPath"
             }
             val request = Request.Builder()
                 .url(url)
@@ -219,10 +179,8 @@ class SupabaseContentService(
 
             okHttpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    val snippet = response.body?.string()?.trim()?.take(200).orEmpty()
-                    val detail = if (snippet.isNotBlank()) ": $snippet" else ""
                     return@withContext Result.failure(
-                        IllegalStateException("Package download failed with HTTP ${response.code}$detail")
+                        IllegalStateException("Package download failed with HTTP ${response.code}")
                     )
                 }
                 val body = response.body ?: return@withContext Result.failure(
@@ -414,9 +372,7 @@ class SupabaseContentService(
             .build()
         okHttpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                val snippet = response.body?.string()?.trim()?.take(200).orEmpty()
-                val detail = if (snippet.isNotBlank()) ": $snippet" else ""
-                throw IllegalStateException("Update server returned HTTP ${response.code}$detail")
+                throw IllegalStateException("Update server returned HTTP ${response.code}")
             }
             val body = response.body?.string().orEmpty().ifBlank { "[]" }
             return JSONArray(body)

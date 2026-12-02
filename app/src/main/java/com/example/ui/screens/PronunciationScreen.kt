@@ -80,10 +80,10 @@ import com.example.ui.components.clay.ClayCard
 import com.example.ui.components.clay.ClayDialog
 import com.example.ui.components.clay.ClayEmptyState
 import com.example.ui.components.clay.ClayFilterChip
+import com.example.ui.components.clay.ClayGameHeader
 import com.example.ui.components.clay.ClayIconButton
 import com.example.ui.components.clay.ClayProgressBar
 import com.example.ui.components.clay.ClayStageCard
-import com.example.ui.components.designsystem.AppLessonTopBar
 import com.example.ui.i18n.appStrings
 import com.example.ui.theme.ClayTheme
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -141,19 +141,14 @@ fun PronunciationScreen(
                 .padding(horizontal = 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            val pronProgress = if (state.entries.isNotEmpty()) {
-                ((state.currentIndex + 1).toFloat() / state.entries.size.toFloat()).coerceIn(0f, 1f)
-            } else 0f
-            AppLessonTopBar(
-                progress = pronProgress,
+            ClayGameHeader(
+                centerLabel = s.get("pron_title"),
                 xpEarned = state.xpEarned,
-                hasActiveConfig = state.activeFilter.hasAnyFilter || state.slowMode,
                 onClose = onBack,
+                hasActiveConfig = state.activeFilter.hasAnyFilter || state.slowMode,
                 onOpenConfig = { viewModel.setFilterSheetVisible(true) },
-                closeContentDescription = s.get("common_close"),
                 configTestTag = "pron_filter_button",
-                progressColor = c.success,
-                trailingLabel = null
+                closeContentDescription = s.get("common_close")
             )
 
             when {

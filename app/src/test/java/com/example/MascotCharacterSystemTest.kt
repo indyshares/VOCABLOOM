@@ -67,7 +67,7 @@ class MascotCharacterSystemTest {
         charRepo.ensureManifestsLoaded()
 
         assertEquals("VOCABLOOM_MASCOT_001", charRepo.getCharacterId())
-        assertEquals(16, charRepo.getAnchorBindPoses().size)
+        assertEquals(14, charRepo.getAnchorBindPoses().size)
         assertNotNull(charRepo.getSpriteSheetSpec("anim_idle_4x3"))
         assertNotNull(charRepo.getSpriteSheetSpec("anim_reactions_4x3"))
         assertEquals(19, MascotAnimationState.entries.size)
@@ -199,7 +199,7 @@ class MascotCharacterSystemTest {
             motionQuality = MotionQuality.NORMAL
         )
 
-        assertEquals(16, idle.anchors.size)
+        assertEquals(14, idle.anchors.size)
         // Jumping raises head_anchor & body_anchor proportionally while keeping distance intact
         assertTrue(jump.anchor(CharacterAnchorId.HEAD_ANCHOR).yPx < idle.anchor(CharacterAnchorId.HEAD_ANCHOR).yPx)
         assertTrue(jump.anchor(CharacterAnchorId.BODY_ANCHOR).yPx < idle.anchor(CharacterAnchorId.BODY_ANCHOR).yPx)

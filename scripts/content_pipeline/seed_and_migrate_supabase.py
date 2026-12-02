@@ -17,7 +17,6 @@ import os
 import shutil
 import subprocess
 import sys
-import time
 import urllib.error
 import urllib.request
 import uuid
@@ -197,7 +196,7 @@ def prepare_seed_rows(corpus: dict):
     }
 
 
-def build_release_bundle(repo_root: str, corpus: dict, version: str = "3.0.0") -> tuple:
+def build_release_bundle(repo_root: str, corpus: dict, version: str = "2.0.0") -> tuple:
     dist_dir = os.path.join(repo_root, "dist", version)
     os.makedirs(dist_dir, exist_ok=True)
     zip_path = os.path.join(dist_dir, "dataset.zip")
@@ -215,7 +214,7 @@ def build_release_bundle(repo_root: str, corpus: dict, version: str = "3.0.0") -
     return zip_path, checksum, size_bytes
 
 
-def run_with_psycopg(db_url: str, driver_name: str, mod, migration_sqls: list, rows: dict, release_meta: tuple, version: str, content_revision: int):
+def run_with_psycopg(db_url: str, driver_name: str, mod, migration_sqls: list, rows: dict, release_meta: tuple):
     zip_path, checksum, size_bytes = release_meta
     if driver_name == "psycopg":
         conn = mod.connect(db_url)
@@ -328,52 +327,45 @@ def run_with_psycopg(db_url: str, driver_name: str, mod, migration_sqls: list, r
                     rows["classifications"],
                 )
 
-                rel_id = det_uuid(f"release:{version}")
-                pkg_path = f"{version}/dataset.zip"
-                entry_count = len(rows["word_entries"])
+                rel_id = det_uuid("release:2.0.0")
                 cur.execute(
                     """
-                    INSERT INTO dataset_releases (id, version, content_revision, release_notes, package_path, checksum_sha256, package_size_bytes, schema_version, min_app_version, entry_count, status, published_at)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'published', now())
+                    INSERT INTO dataset_releases (id, version, release_notes, package_path, checksum_sha256, package_size_bytes, schema_version, min_app_version, status, published_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'published', now())
                     ON CONFLICT (version) DO UPDATE SET
-                        content_revision = EXCLUDED.content_revision,
                         release_notes = EXCLUDED.release_notes,
                         package_path = EXCLUDED.package_path,
                         checksum_sha256 = EXCLUDED.checksum_sha256,
                         package_size_bytes = EXCLUDED.package_size_bytes,
-                        entry_count = EXCLUDED.entry_count,
-                        min_app_version = EXCLUDED.min_app_version,
                         status = 'published',
                         published_at = now()
                     """,
                     (
                         rel_id,
-                        version,
-                        content_revision,
-                        "Full bilingual English-Thai vocabulary dataset across CEFR A1-C2 and 15 study wordbooks.",
-                        pkg_path,
+                        "2.0.0",
+                        "Added CEFR C2 level and 15 curated/open wordbooks (Oxford, CEFR, A-Level, TGAT, IELTS, Cambridge EVP, GSE, TOEFL, TOEIC, SAT/GRE/GMAT, AWL, NGSL, Sight Words, CU-TEP, TU-GET).",
+                        "datasets/2.0.0/dataset.zip",
                         checksum,
                         size_bytes,
                         2,
                         "1.0.0",
-                        entry_count,
                     ),
                 )
 
                 cur.executemany(
                     """
                     INSERT INTO dataset_items (dataset_release_id, word_entry_id, content_revision)
-                    VALUES (%s, %s, %s)
-                    ON CONFLICT (dataset_release_id, word_entry_id) DO UPDATE SET content_revision = EXCLUDED.content_revision
+                    VALUES (%s, %s, 2)
+                    ON CONFLICT (dataset_release_id, word_entry_id) DO UPDATE SET content_revision = 2
                     """,
-                    [(rel_id, r[0], content_revision) for r in rows["word_entries"]],
+                    [(rel_id, r[0]) for r in rows["word_entries"]],
                 )
-        print(f"Supabase migration + seed complete! Release v{version} (rev={content_revision}) ready at {zip_path}")
+        print(f"Supabase migration + seed complete! Release bundle ready at {zip_path}")
     finally:
         conn.close()
 
 
-def generate_chunked_sql_files(data_dir: str, migration_sqls: list, rows: dict, release_meta: tuple, version: str = "3.0.0", content_revision: int = 3) -> list[str]:
+def generate_chunked_sql_files(data_dir: str, migration_sqls: list, rows: dict, release_meta: tuple) -> list[str]:
     def esc(val):
         if val is None:
             return "NULL"
@@ -520,23 +512,21 @@ def generate_chunked_sql_files(data_dir: str, migration_sqls: list, rows: dict, 
     )
 
     # 07: dataset_releases + dataset_items
-    rel_id = det_uuid(f"release:{version}")
-    pkg_path = f"{version}/dataset.zip"
-    entry_count = len(rows["word_entries"])
+    rel_id = det_uuid("release:2.0.0")
     p07 = os.path.join(data_dir, "07_dataset_release.sql")
     with open(p07, "w", encoding="utf-8") as f:
-        f.write(f"-- Dataset release v{version} (rev={content_revision}) manifest & items\nBEGIN;\n")
+        f.write("-- Dataset release v2.0.0 manifest & items\nBEGIN;\n")
         f.write(
-            f"INSERT INTO dataset_releases (id, version, content_revision, release_notes, package_path, checksum_sha256, package_size_bytes, schema_version, min_app_version, entry_count, status, published_at) "
-            f"VALUES ({esc(rel_id)}, {esc(version)}, {content_revision}, 'Full Oxford 3000/5000 (UK+US) + CEFR A1-C2 + 15 Bilingual Wordbooks', {esc(pkg_path)}, {esc(checksum)}, {size_bytes}, 2, '1.0.0', {entry_count}, 'published', now()) "
-            f"ON CONFLICT (version) DO UPDATE SET content_revision = EXCLUDED.content_revision, package_path = EXCLUDED.package_path, release_notes = EXCLUDED.release_notes, checksum_sha256 = EXCLUDED.checksum_sha256, package_size_bytes = EXCLUDED.package_size_bytes, entry_count = EXCLUDED.entry_count, min_app_version = EXCLUDED.min_app_version, status = 'published', published_at = now();\n"
+            f"INSERT INTO dataset_releases (id, version, release_notes, package_path, checksum_sha256, package_size_bytes, schema_version, min_app_version, status, published_at) "
+            f"VALUES ({esc(rel_id)}, '2.0.0', 'Full Oxford 3000/5000 (UK+US) + CEFR A1-C2 + 15 Bilingual Wordbooks', 'datasets/2.0.0/dataset.zip', {esc(checksum)}, {size_bytes}, 2, '1.0.0', 'published', now()) "
+            f"ON CONFLICT (version) DO UPDATE SET release_notes = EXCLUDED.release_notes, checksum_sha256 = EXCLUDED.checksum_sha256, package_size_bytes = EXCLUDED.package_size_bytes, status = 'published', published_at = now();\n"
         )
         for b in range(0, len(rows["word_entries"]), 400):
             ch = rows["word_entries"][b : b + 400]
-            vals = ",\n".join(f"({esc(rel_id)}, {esc(r[0])}, {content_revision})" for r in ch)
+            vals = ",\n".join(f"({esc(rel_id)}, {esc(r[0])}, 2)" for r in ch)
             f.write(
                 f"INSERT INTO dataset_items (dataset_release_id, word_entry_id, content_revision) VALUES\n{vals}\n"
-                f"ON CONFLICT (dataset_release_id, word_entry_id) DO UPDATE SET content_revision = EXCLUDED.content_revision;\n"
+                f"ON CONFLICT (dataset_release_id, word_entry_id) DO UPDATE SET content_revision = 2;\n"
             )
         f.write("COMMIT;\n")
     generated_files.append(p07)
@@ -565,7 +555,7 @@ def _post_rest_upsert(supabase_url: str, service_key: str, table: str, conflict_
             raise RuntimeError(f"PostgREST upsert failed on {table}: HTTP {err.code} {body}") from err
 
 
-def upload_bundle_to_storage(supabase_url: str, service_key: str, zip_path: str, version: str = "3.0.0"):
+def upload_bundle_to_storage(supabase_url: str, service_key: str, zip_path: str, version: str = "2.0.0"):
     base = supabase_url.rstrip("/")
     headers = {
         "apikey": service_key,
@@ -588,8 +578,7 @@ def upload_bundle_to_storage(supabase_url: str, service_key: str, zip_path: str,
     with open(zip_path, "rb") as f:
         zip_bytes = f.read()
 
-    # Upload to bucket 'datasets' with bucket-relative key '{version}/dataset.zip'
-    obj_url = f"{base}/storage/v1/object/datasets/{version}/dataset.zip"
+    obj_url = f"{base}/storage/v1/object/datasets/datasets/{version}/dataset.zip"
     upload_req = urllib.request.Request(
         obj_url,
         data=zip_bytes,
@@ -597,10 +586,10 @@ def upload_bundle_to_storage(supabase_url: str, service_key: str, zip_path: str,
         method="POST",
     )
     with urllib.request.urlopen(upload_req, timeout=90) as resp:
-        print(f"Uploaded {version}/dataset.zip to Supabase Storage (HTTP {resp.status}).")
+        print(f"Uploaded dataset.zip to Supabase Storage (HTTP {resp.status}).")
 
 
-def run_with_supabase_rest(supabase_url: str, service_key: str, rows: dict, release_meta: tuple, version: str, content_revision: int):
+def run_with_supabase_rest(supabase_url: str, service_key: str, rows: dict, release_meta: tuple):
     zip_path, checksum, size_bytes = release_meta
     print(f"Seeding via Supabase PostgREST API ({supabase_url})...")
 
@@ -731,11 +720,7 @@ def run_with_supabase_rest(supabase_url: str, service_key: str, rows: dict, rele
         ],
     )
 
-    rel_id = det_uuid(f"release:{version}")
-    pkg_path = f"{version}/dataset.zip"
-    entry_count = len(rows["word_entries"])
-    upload_bundle_to_storage(supabase_url, service_key, zip_path, version=version)
-
+    rel_id = det_uuid("release:2.0.0")
     _post_rest_upsert(
         supabase_url,
         service_key,
@@ -744,15 +729,13 @@ def run_with_supabase_rest(supabase_url: str, service_key: str, rows: dict, rele
         [
             {
                 "id": rel_id,
-                "version": version,
-                "content_revision": content_revision,
+                "version": "2.0.0",
                 "release_notes": "CEFR A1-C2 + 15 Wordbooks (Oxford, CEFR, A-Level, TGAT, IELTS, Cambridge EVP, GSE, TOEFL, TOEIC, SAT/GRE/GMAT, AWL, NGSL, Sight Words, CU-TEP, TU-GET).",
-                "package_path": pkg_path,
+                "package_path": "datasets/2.0.0/dataset.zip",
                 "checksum_sha256": checksum,
                 "package_size_bytes": size_bytes,
                 "schema_version": 2,
                 "min_app_version": "1.0.0",
-                "entry_count": entry_count,
                 "status": "published",
             }
         ],
@@ -762,23 +745,17 @@ def run_with_supabase_rest(supabase_url: str, service_key: str, rows: dict, rele
         service_key,
         "dataset_items",
         "dataset_release_id,word_entry_id",
-        [
-            {"dataset_release_id": rel_id, "word_entry_id": r[0], "content_revision": content_revision}
-            for r in rows["word_entries"]
-        ],
+        [{"dataset_release_id": rel_id, "word_entry_id": r[0], "content_revision": 2} for r in rows["word_entries"]],
     )
-    print(f"Supabase REST seed + Storage {pkg_path} upload complete (rev={content_revision})!")
+    upload_bundle_to_storage(supabase_url, service_key, zip_path, version="2.0.0")
+    print("Supabase REST seed + Storage dataset.zip upload complete!")
 
 
 def main():
     parser = argparse.ArgumentParser(description="Migrate & Seed Supabase via DIRECT_URL or DATABASE_URL")
-    parser.add_argument("--version", default="3.0.0", help="Semantic label for this dataset release (default: 3.0.0)")
     parser.add_argument("--dry-run", action="store_true", help="Validate migrations, build bundle + seed.sql without DB connection")
     parser.add_argument("--rebuild-corpus", action="store_true", help="Refetch open sources and rebuild full_corpus.json first")
     args = parser.parse_args()
-
-    version = args.version.strip() or "3.0.0"
-    content_revision = int(time.time() * 1000)
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
     repo_root = os.path.abspath(os.path.join(script_dir, "..", ".."))
@@ -799,19 +776,12 @@ def main():
             migration_sqls.append((fname, f.read()))
 
     rows = prepare_seed_rows(corpus)
-    release_meta = build_release_bundle(repo_root, corpus, version=version)
+    release_meta = build_release_bundle(repo_root, corpus, version="2.0.0")
     data_dir = os.path.join(script_dir, "data")
-    sql_files = generate_chunked_sql_files(
-        data_dir,
-        migration_sqls,
-        rows,
-        release_meta,
-        version=version,
-        content_revision=content_revision,
-    )
+    sql_files = generate_chunked_sql_files(data_dir, migration_sqls, rows, release_meta)
 
     print(
-        f"Prepared {len(migration_sqls)} SQL migrations + seed payload (v{version}, rev={content_revision}): "
+        f"Prepared {len(migration_sqls)} SQL migrations + seed payload: "
         f"{len(rows['headwords'])} headwords, {len(rows['word_entries'])} word_entries, "
         f"{len(rows['meanings'])} meanings, {len(rows['examples'])} examples, "
         f"{len(rows['classifications'])} wordbook classifications."
@@ -832,7 +802,7 @@ def main():
 
     seeded = False
     if db_url and driver_name in ("psycopg", "psycopg2"):
-        run_with_psycopg(db_url, driver_name, mod, migration_sqls, rows, release_meta, version=version, content_revision=content_revision)
+        run_with_psycopg(db_url, driver_name, mod, migration_sqls, rows, release_meta)
         seeded = True
     elif db_url and driver_name == "psql":
         for sf in sql_files:
@@ -843,11 +813,11 @@ def main():
 
     if supabase_url.startswith("https://") and service_key and not service_key.startswith("your-"):
         if not seeded:
-            run_with_supabase_rest(supabase_url, service_key, rows, release_meta, version=version, content_revision=content_revision)
+            run_with_supabase_rest(supabase_url, service_key, rows, release_meta)
             seeded = True
         else:
             try:
-                upload_bundle_to_storage(supabase_url, service_key, release_meta[0], version=version)
+                upload_bundle_to_storage(supabase_url, service_key, release_meta[0], version="2.0.0")
             except Exception as exc:
                 print(f"Warning: Storage upload skipped ({exc})")
 

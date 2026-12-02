@@ -14,7 +14,6 @@ import com.example.domain.model.GraphicsRuntimeConfig
 data class ClayColors(
     val isDark: Boolean,
     val background: Color,
-    val backgroundSecondary: Color,
     val surface: Color,
     val surfaceSecondary: Color,
     val surfaceElevated: Color,
@@ -28,7 +27,6 @@ data class ClayColors(
     val onSecondary: Color,
     val secondaryContainer: Color,
     val onSecondaryContainer: Color,
-    val accent: Color,
     val success: Color,
     val successPressed: Color,
     val onSuccess: Color,
@@ -56,12 +54,9 @@ data class ClayColors(
     val emblemMythic: Color
 )
 
-typealias AppColors = ClayColors
-
 val LightClayColors = ClayColors(
     isDark = false,
     background = ClayLightBackground,
-    backgroundSecondary = ClayLightBackgroundSecondary,
     surface = ClayLightSurface,
     surfaceSecondary = ClayLightSurfaceSecondary,
     surfaceElevated = ClayLightSurfaceElevated,
@@ -75,7 +70,6 @@ val LightClayColors = ClayColors(
     onSecondary = Color.White,
     secondaryContainer = ClayLightSecondaryContainer,
     onSecondaryContainer = ClayLightOnSecondaryContainer,
-    accent = ClayLightAccent,
     success = ClayLightSuccess,
     successPressed = ClayLightSuccessPressed,
     onSuccess = Color.White,
@@ -96,17 +90,16 @@ val LightClayColors = ClayColors(
     surfaceLip = ClayLightSurfaceLip,
     highlightBevel = ClayLightHighlightBevel,
     ambientShadow = ClayLightAmbientShadow,
-    emblemGold = ClayLightAccent,
-    emblemBronze = Color(0xFFC27438),
+    emblemGold = Color(0xFFE0A42B),
+    emblemBronze = Color(0xFFB86B24),
     emblemSilver = Color(0xFF94A3B8),
-    emblemSapphire = Color(0xFF4A90E2),
-    emblemMythic = Color(0xFFD96BF0)
+    emblemSapphire = Color(0xFF3B82F6),
+    emblemMythic = Color(0xFFD946EF)
 )
 
 val DarkClayColors = ClayColors(
     isDark = true,
     background = ClayDarkBackground,
-    backgroundSecondary = ClayDarkBackgroundSecondary,
     surface = ClayDarkSurface,
     surfaceSecondary = ClayDarkSurfaceSecondary,
     surfaceElevated = ClayDarkSurfaceElevated,
@@ -117,17 +110,16 @@ val DarkClayColors = ClayColors(
     onPrimaryContainer = ClayDarkOnPrimaryContainer,
     secondary = ClayDarkSecondary,
     secondaryPressed = ClayDarkSecondaryPressed,
-    onSecondary = Color(0xFF291913),
+    onSecondary = Color(0xFF180D3E),
     secondaryContainer = ClayDarkSecondaryContainer,
     onSecondaryContainer = ClayDarkOnSecondaryContainer,
-    accent = ClayDarkAccent,
     success = ClayDarkSuccess,
     successPressed = ClayDarkSuccessPressed,
-    onSuccess = Color(0xFF0E2C1E),
+    onSuccess = Color(0xFF062920),
     successContainer = ClayDarkSuccessContainer,
     onSuccessContainer = ClayDarkOnSuccessContainer,
     warning = ClayDarkWarning,
-    onWarning = Color(0xFF2B1F09),
+    onWarning = Color(0xFF231A05),
     warningContainer = ClayDarkWarningContainer,
     onWarningContainer = ClayDarkOnWarningContainer,
     error = ClayDarkError,
@@ -141,7 +133,7 @@ val DarkClayColors = ClayColors(
     surfaceLip = ClayDarkSurfaceLip,
     highlightBevel = ClayDarkHighlightBevel,
     ambientShadow = ClayDarkAmbientShadow,
-    emblemGold = ClayDarkAccent,
+    emblemGold = ClayDarkWarning,
     emblemBronze = Color(0xFFD4873E),
     emblemSilver = Color(0xFFE2E8F0),
     emblemSapphire = Color(0xFF60A5FA),
@@ -163,27 +155,14 @@ object ClayTheme {
         get() = LocalGraphicsRuntimeConfig.current
 }
 
-object AppTheme {
-    val colors: AppColors
-        @Composable
-        get() = LocalClayColors.current
-
-    val graphics: GraphicsRuntimeConfig
-        @Composable
-        get() = LocalGraphicsRuntimeConfig.current
-}
-
 object ClaySpacing {
-    val xxs = 4.dp
-    val xs = 8.dp
-    val sm = 12.dp
-    val md = 16.dp
-    val lg = 20.dp
+    val xs = 4.dp
+    val sm = 8.dp
+    val md = 12.dp
+    val lg = 16.dp
     val xl = 24.dp
     val xxl = 32.dp
 }
-
-typealias AppSpacing = ClaySpacing
 
 object ClayRadius {
     val chip = 14.dp
@@ -192,8 +171,6 @@ object ClayRadius {
     val heroCard = 26.dp
     val dialog = 28.dp
 }
-
-typealias AppRadius = ClayRadius
 
 object ClayElevation {
     val lipSm = 3.dp

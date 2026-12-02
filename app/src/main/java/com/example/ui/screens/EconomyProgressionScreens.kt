@@ -25,7 +25,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MonetizationOn
-import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -254,7 +254,7 @@ fun MissionsAndLedgerScreen(
                             selected = activeTab == 1,
                             onClick = { activeTab = 1 },
                             label = s.get("missions_tab_ledger"),
-                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ReceiptLong, null, modifier = Modifier.size(16.dp)) },
+                            leadingIcon = { Icon(Icons.Rounded.ReceiptLong, null, modifier = Modifier.size(16.dp)) },
                             modifier = Modifier.testTag("tab_ledger")
                         )
                     }

@@ -251,9 +251,7 @@ data class InstalledDatasetEntity(
     val installedAtMs: Long,
     val releaseNotesJoined: String,
     val entryCount: Int,
-    val isBundledStarter: Boolean,
-    val releaseId: String? = null,
-    val contentRevision: Long = 0L
+    val isBundledStarter: Boolean
 )
 
 // --- Room v4: Source Game Delivery, Audio/Asset Registry & Economy/Cosmetics ---
@@ -273,8 +271,7 @@ data class InstalledSourcePackageEntity(
     val updatedAudioCount: Int,
     val newAnimationCount: Int,
     val updatedAnimationCount: Int,
-    val manifestJson: String,
-    val releaseSeq: Long = 0L
+    val manifestJson: String
 )
 
 @Entity(
@@ -382,38 +379,4 @@ data class PlayerMissionHistoryEntity(
     val xpReward: Int,
     val coinReward: Int,
     val claimedAtMs: Long?
-)
-
-// --- Room v6: Learning Journey Path Nodes & Monthly Challenge Badges ---
-
-@Entity(
-    tableName = "learning_journey_node_progress",
-    indices = [Index(value = ["unitCefr"])]
-)
-data class LearningJourneyNodeProgressEntity(
-    @PrimaryKey val nodeId: String,
-    val unitCefr: String,
-    val nodeIndex: Int,
-    val status: String, // LOCKED | AVAILABLE | COMPLETED | MASTERED
-    val starsEarned: Int = 0,
-    val bestScorePercent: Int = 0,
-    val completionsCount: Int = 0,
-    val chestClaimed: Boolean = false,
-    val updatedAtMs: Long = 0L
-)
-
-@Entity(
-    tableName = "monthly_badge_progress",
-    indices = [Index(value = ["year"])]
-)
-data class MonthlyBadgeProgressEntity(
-    @PrimaryKey val badgeId: String, // e.g. "2026-12"
-    val year: Int,
-    val month: Int,
-    val xpProgress: Int = 0,
-    val xpTarget: Int = 600,
-    val lessonsCompleted: Int = 0,
-    val lessonsTarget: Int = 12,
-    val isUnlocked: Boolean = false,
-    val unlockedAtMs: Long? = null
 )

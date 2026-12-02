@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -48,10 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.domain.model.AchievementCategory
 import com.example.domain.model.AppLanguage
 import com.example.domain.model.DailyActivity
-import com.example.domain.model.MascotAnimationState
-import com.example.domain.model.MascotStageMode
 import com.example.ui.components.AchievementEmblem
-import com.example.ui.components.VocabloomAnimatedMascot
 import com.example.ui.components.XpProgressBar
 import com.example.ui.components.clay.ClayButton
 import com.example.ui.components.clay.ClayButtonStyle
@@ -60,7 +55,6 @@ import com.example.ui.components.clay.ClayElevatedCard
 import com.example.ui.components.clay.ClayFilterChip
 import com.example.ui.components.clay.ClayProgressBar
 import com.example.ui.components.clay.ClaySearchField
-import com.example.ui.components.designsystem.MonthlyBadgeCard
 import com.example.ui.i18n.appStrings
 import com.example.ui.theme.ClayTheme
 import com.example.ui.viewmodel.ProgressViewModel
@@ -90,9 +84,6 @@ fun ProgressScreen(
     var statusFilter by remember { mutableStateOf(AchievementStatusFilter.ALL) }
 
     val unlockedCount = remember(state.achievements) { state.achievements.count { it.isUnlocked } }
-    val monthlyBadgeRows = remember(stats?.monthlyBadges) {
-        stats?.monthlyBadges.orEmpty().chunked(3)
-    }
     val filteredAchievements = remember(state.achievements, searchQuery, selectedCategory, statusFilter, isThai) {
         val query = searchQuery.trim()
         state.achievements.filter { ach ->
@@ -121,8 +112,7 @@ fun ProgressScreen(
             modifier = Modifier
                 .widthIn(max = 640.dp)
                 .fillMaxSize()
-                .padding(horizontal = 20.dp)
-                .testTag("progress_lazy_list"),
+                .padding(horizontal = 20.dp),
             contentPadding = PaddingValues(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -141,73 +131,13 @@ fun ProgressScreen(
                 }
             }
 
-            // 1. Streak Hero Showcase Card with Chicken Mascot
-            item(key = "streak_hero_card") {
+            // Level & Streak Summary Clay Card
+            item(key = "summary_card") {
                 ClayElevatedCard(
-                    borderColor = c.primary.copy(alpha = 0.50f),
                     contentPadding = PaddingValues(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            c.primaryContainer.copy(alpha = 0.55f),
-                                            c.warningContainer.copy(alpha = 0.45f)
-                                        )
-                                    ),
-                                    shape = RoundedCornerShape(18.dp)
-                                )
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            VocabloomAnimatedMascot(
-                                animationState = if ((profile?.currentStreak ?: 0) > 0) {
-                                    MascotAnimationState.CELEBRATE
-                                } else {
-                                    MascotAnimationState.IDLE
-                                },
-                                size = 92.dp,
-                                showStateBadge = false,
-                                stageMode = MascotStageMode.FULL_BODY_STAGE
-                            )
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.LocalFireDepartment,
-                                        contentDescription = null,
-                                        tint = c.primary,
-                                        modifier = Modifier.size(26.dp)
-                                    )
-                                    Text(
-                                        text = "${profile?.currentStreak ?: 0}",
-                                        style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                        color = c.primary
-                                    )
-                                }
-                                Text(
-                                    text = s.get("progress_streak_hero_title"),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = c.textPrimary
-                                )
-                                Text(
-                                    text = "${s.get("profile_stat_best_streak")}: ${profile?.longestStreak ?: 0}d",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = c.textSecondary
-                                )
-                            }
-                        }
-
                         XpProgressBar(
                             level = state.levelInfo.level,
                             title = state.levelInfo.title,
@@ -215,7 +145,6 @@ fun ProgressScreen(
                             nextLevelXp = state.levelInfo.nextLevelRequiredXp,
                             progressFraction = state.levelInfo.progressFraction
                         )
-
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -243,45 +172,7 @@ fun ProgressScreen(
                 }
             }
 
-            // 2. 12 Monthly Challenge Badges Grid (Jan–Dec)
-            if (monthlyBadgeRows.isNotEmpty()) {
-                item(key = "monthly_badges_header") {
-                    Column(
-                        modifier = Modifier.testTag("progress_monthly_badges_section"),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = s.get("progress_monthly_badges_title"),
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = c.textPrimary
-                        )
-                        Text(
-                            text = s.get("progress_monthly_badges_sub"),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = c.textSecondary
-                        )
-                    }
-                }
-                items(monthlyBadgeRows, key = { row -> "m_row_${row.first().badgeId}" }) { rowBadges ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        rowBadges.forEach { badge ->
-                            MonthlyBadgeCard(
-                                badge = badge,
-                                isThai = isThai,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        repeat((3 - rowBadges.size).coerceAtLeast(0)) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-
-            // 3. 7-Day XP Activity Chart + 14-Day Streak Calendar
+            // 7-Day XP Activity Chart + 14-Day Streak Calendar
             if (stats != null && stats.recentSevenDays.isNotEmpty()) {
                 item(key = "weekly_chart") {
                     ClayCard(
@@ -331,7 +222,7 @@ fun ProgressScreen(
                 }
             }
 
-            // 4. CEFR Progress Breakdown
+            // CEFR Progress Breakdown
             if (stats != null) {
                 item(key = "cefr_breakdown") {
                     ClayCard(
@@ -377,7 +268,7 @@ fun ProgressScreen(
                 }
             }
 
-            // 5. Daily Quests
+            // Daily Quests
             item(key = "quests_header") {
                 Text(
                     text = s.get("progress_todays_quests"),
@@ -436,7 +327,7 @@ fun ProgressScreen(
                 }
             }
 
-            // 6. 1,162+ Achievements Explorer Header & Filters
+            // 1,162+ Achievements Explorer Header & Filters
             item(key = "achievements_explorer_header") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -509,7 +400,7 @@ fun ProgressScreen(
                 }
             }
 
-            // Virtualized 1,162+ Achievements List
+            // Virtualized 1,162+ Achievements List with Clay Theme Tier Tokens
             items(filteredAchievements, key = { it.id }) { ach ->
                 val tierColor = when (ach.tier.level) {
                     1 -> c.emblemBronze

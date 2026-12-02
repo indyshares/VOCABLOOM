@@ -102,8 +102,8 @@
     {
       "anchor_id": "leaf_anchor",
       "parent_bone": "leaf_sprout_bone",
-      "x": 0.415,
-      "y": 0.145,
+      "x": 0.435,
+      "y": 0.205,
       "base_scale": 0.215,
       "notes": "Green sprout leaf spring attachment & emote offset"
     },
@@ -114,22 +114,6 @@
       "y": 0.18,
       "base_scale": 0.28,
       "notes": "Floating reaction emote bubble beside crown"
-    },
-    {
-      "anchor_id": "bottom_anchor",
-      "parent_bone": "torso_bone",
-      "x": 0.505,
-      "y": 0.785,
-      "base_scale": 0.56,
-      "notes": "Bottom garment attachment anchor (overalls, shorts)"
-    },
-    {
-      "anchor_id": "footwear_anchor",
-      "parent_bone": "root_bone",
-      "x": 0.505,
-      "y": 0.87,
-      "base_scale": 0.44,
-      "notes": "Footwear attachment anchor (sneakers, boots, slippers)"
     }
   ]
 }

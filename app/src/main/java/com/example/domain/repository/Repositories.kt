@@ -62,8 +62,6 @@ interface GamificationRepository {
     ): Boolean
     suspend fun claimQuestReward(questId: String): Pair<Int, Int> // (xp, coins)
     suspend fun claimDailyReward(): Pair<Int, Int> // (xp, coins)
-    suspend fun recordJourneyNodeCompletion(nodeId: String, scorePercent: Int = 100): Pair<Int, Int> // (xp, coins)
-    suspend fun claimJourneyChest(nodeId: String): Pair<Int, Int> // (xp, coins)
 }
 
 interface CollectionRepository {

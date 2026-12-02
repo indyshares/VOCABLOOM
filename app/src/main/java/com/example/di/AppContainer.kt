@@ -45,6 +45,9 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
     val database: AppDatabase by lazy {
+        // Room's new SQLite driver opens the file directly and does not create the
+        // parent directory, which fails with SQLITE_CANTOPEN on fresh installs/tests.
+        appContext.getDatabasePath("english_flashcard.db").parentFile?.mkdirs()
         Room.databaseBuilder(
             appContext,
             AppDatabase::class.java,
@@ -54,8 +57,7 @@ class AppContainer(context: Context) {
                 AppDatabase.MIGRATION_1_2,
                 AppDatabase.MIGRATION_2_3,
                 AppDatabase.MIGRATION_3_4,
-                AppDatabase.MIGRATION_4_5,
-                AppDatabase.MIGRATION_5_6
+                AppDatabase.MIGRATION_4_5
             )
             .build()
     }

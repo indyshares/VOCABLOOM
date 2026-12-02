@@ -46,11 +46,9 @@ data class ContentModuleManifest(
     val nameTh: String,
     val nameEn: String,
     val version: String,
-    val releaseSeq: Long = 0L,
     val schemaVersion: Int = 1,
     val minAppVersion: String = "1.0.0",
     val maxAppVersion: String = "",
-    val packagePath: String = "",
     val packageUrl: String = "",
     val packageSizeBytes: Long = 0L,
     val sha256: String = "",
@@ -68,7 +66,6 @@ data class ContentModuleManifest(
 data class InstalledSourcePackage(
     val moduleId: String,
     val version: String,
-    val releaseSeq: Long = 0L,
     val previousVersion: String? = null,
     val activeDirPath: String,
     val previousDirPath: String? = null,
@@ -114,7 +111,6 @@ sealed interface ModuleDownloadState {
     data object Installing : ModuleDownloadState
     data class Installed(val version: String) : ModuleDownloadState
     data class Failed(val reason: String, val canRetry: Boolean = true) : ModuleDownloadState
-    data class PackageNotReady(val version: String, val reason: String) : ModuleDownloadState
 }
 
 data class SourceModuleUiRow(

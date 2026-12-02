@@ -1,9 +1,9 @@
 {
   "schema_version": 3,
   "character_id": "VOCABLOOM_MASCOT_001",
-  "name_th": "น้องไก่ VOCABLOOM",
-  "name_en": "Vocabloom Chicken",
-  "species": "Chibi Chicken Scholar-Explorer",
+  "name_th": "น้องนกฮูก VOCABLOOM",
+  "name_en": "Vocabloom Owl",
+  "species": "Chibi Owl Scholar-Explorer",
   "single_player_character_rule": true,
   "companion_avatar_allowed": false,
   "canonical_reference": "design/reference/mascot/original_mascot.png",

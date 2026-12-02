@@ -33,8 +33,6 @@ object CharacterRig {
         CharacterAnchorId.FOREHEAD_ANCHOR to AnchorBindPose(CharacterAnchorId.FOREHEAD_ANCHOR, 0.525f, 0.285f, 0.38f),
         CharacterAnchorId.HEAD_ANCHOR to AnchorBindPose(CharacterAnchorId.HEAD_ANCHOR, 0.515f, 0.205f, 0.44f),
         CharacterAnchorId.LEAF_ANCHOR to AnchorBindPose(CharacterAnchorId.LEAF_ANCHOR, 0.435f, 0.205f, 0.215f),
-        CharacterAnchorId.BOTTOM_ANCHOR to AnchorBindPose(CharacterAnchorId.BOTTOM_ANCHOR, 0.515f, 0.760f, 0.50f),
-        CharacterAnchorId.FOOTWEAR_ANCHOR to AnchorBindPose(CharacterAnchorId.FOOTWEAR_ANCHOR, 0.500f, 0.860f, 0.45f),
         CharacterAnchorId.EMOTE_ANCHOR to AnchorBindPose(CharacterAnchorId.EMOTE_ANCHOR, 0.800f, 0.180f, 0.28f)
     )
 

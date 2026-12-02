@@ -245,12 +245,12 @@ class GpuCompatibilityAndGraphicsTest {
 
         val states = MascotAnimationState.entries
         val swapAssets = listOf(
-            "source_game/character/base/part_torso_head.png",
-            "source_game/character/base/part_left_wing.png",
-            "source_game/character/base/part_right_wing.png",
-            "source_game/cosmetics/previews/outfit_adv_001.png",
-            "source_game/cosmetics/accessories/acc_head_leaf.png",
-            "source_game/cosmetics/accessories/acc_neck_001.png"
+            "character/base/part_torso_head.png",
+            "character/base/part_left_wing.png",
+            "character/base/part_right_wing.png",
+            "cosmetics/outfits/outfit_adv_001.png",
+            "cosmetics/accessories/acc_head_leaf.png",
+            "cosmetics/accessories/acc_neck_001.png"
         )
 
         for (frame in 0 until 1200) {

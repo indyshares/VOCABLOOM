@@ -12,7 +12,6 @@ import com.example.data.local.FavoriteEntity
 import com.example.data.local.InstalledDatasetEntity
 import com.example.data.local.ReviewStateEntity
 import com.example.data.local.StarterVocabularyData
-import com.example.data.local.DatasetPackageJsonParser
 import com.example.domain.model.AppSettings
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -168,72 +167,5 @@ class DatabaseAndBackupRobolectricTest {
 
         val (invalidResult, _) = BackupJsonSerializer.parseAndValidate("{broken json", emptySet())
         assertFalse(invalidResult.isValid)
-    }
-
-    @Test
-    fun `DatasetPackageJsonParser parses small json string payload correctly`() {
-        val sampleJson = """
-            {
-              "wordEntries": [
-                {
-                  "wordEntryId": "test_word_1",
-                  "headwordId": "hw_test_1",
-                  "lemma": "bloom",
-                  "normalizedLemma": "bloom",
-                  "partOfSpeech": "verb",
-                  "meanings": [
-                    {
-                      "id": "m1",
-                      "languageCode": "th",
-                      "definition": "เบ่งบาน",
-                      "senseOrder": 1
-                    }
-                  ],
-                  "examples": [
-                    {
-                      "id": "e1",
-                      "sentence": "Flowers bloom in spring.",
-                      "translation": "ดอกไม้บานในฤดูใบไม้ผลิ",
-                      "highlightedTerms": ["bloom"],
-                      "exampleOrder": 1
-                    }
-                  ],
-                  "pronunciations": [
-                    {
-                      "id": "p1",
-                      "accent": "us",
-                      "remoteAudioPath": "bloom.mp3"
-                    }
-                  ],
-                  "classifications": [
-                    {
-                      "id": "c1",
-                      "scheme": "cefr",
-                      "value": "A2"
-                    }
-                  ]
-                }
-              ]
-            }
-        """.trimIndent()
-
-        val bundle = DatasetPackageJsonParser.parse(sampleJson, datasetRevision = 2)
-        assertEquals(1, bundle.entries.size)
-        assertEquals("test_word_1", bundle.entries[0].wordEntryId)
-        assertEquals("bloom", bundle.entries[0].lemma)
-        assertEquals(1, bundle.meanings.size)
-        assertEquals("เบ่งบาน", bundle.meanings[0].definition)
-        assertEquals(1, bundle.examples.size)
-        assertEquals("bloom", bundle.examples[0].highlightedTermsPipe)
-        assertEquals(1, bundle.pronunciations.size)
-        assertEquals(1, bundle.classifications.size)
-    }
-
-    @Test
-    fun `StarterVocabularyData buildStarterBundle loads without OOM and contains word entries`() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val bundle = StarterVocabularyData.buildStarterBundle(context)
-        assertTrue(bundle.entries.isNotEmpty())
-        assertTrue(bundle.meanings.isNotEmpty())
     }
 }

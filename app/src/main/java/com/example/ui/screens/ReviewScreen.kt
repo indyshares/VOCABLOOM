@@ -46,8 +46,9 @@ import com.example.ui.components.clay.ClayButton
 import com.example.ui.components.clay.ClayButtonStyle
 import com.example.ui.components.clay.ClayElevatedCard
 import com.example.ui.components.clay.ClayEmptyState
+import com.example.ui.components.clay.ClayGameHeader
+import com.example.ui.components.clay.ClayProgressBar
 import com.example.ui.components.clay.ClayStageCard
-import com.example.ui.components.designsystem.AppLessonTopBar
 import com.example.ui.i18n.appStrings
 import com.example.ui.theme.ClayTheme
 import com.example.ui.viewmodel.ReviewViewModel
@@ -80,19 +81,8 @@ fun ReviewScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            val reviewProgress = if (state.dueCards.isNotEmpty() && !state.isAllCaughtUp) {
-                ((state.currentIndex + 1).toFloat() / state.dueCards.size.toFloat()).coerceIn(0f, 1f)
-            } else if (state.isAllCaughtUp) 1f else 0f
-            AppLessonTopBar(
-                progress = reviewProgress,
-                xpEarned = state.xpEarned,
-                hasActiveConfig = state.activeFilter.hasAnyFilter,
-                onClose = onBack,
-                onOpenConfig = { viewModel.setFilterSheetVisible(true) },
-                closeContentDescription = s.get("common_close"),
-                configTestTag = "review_filter_button",
-                progressColor = c.secondary,
-                trailingLabel = if (state.dueCards.isEmpty()) {
+            ClayGameHeader(
+                centerLabel = if (state.dueCards.isEmpty()) {
                     s.get("review_title")
                 } else {
                     s.format(
@@ -100,8 +90,38 @@ fun ReviewScreen(
                         "current" to (state.currentIndex + 1),
                         "total" to state.dueCards.size
                     )
-                }
+                },
+                xpEarned = state.xpEarned,
+                onClose = onBack,
+                hasActiveConfig = state.activeFilter.hasAnyFilter,
+                onOpenConfig = { viewModel.setFilterSheetVisible(true) },
+                configTestTag = "review_filter_button",
+                closeContentDescription = s.get("common_close")
             )
+
+            if (state.dueCards.isNotEmpty() && !state.isAllCaughtUp) {
+                val progress = ((state.currentIndex + 1).toFloat() / state.dueCards.size.toFloat()).coerceIn(0f, 1f)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ClayProgressBar(
+                        progress = progress,
+                        height = 10.dp,
+                        fillColor = c.secondary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    VocabloomAnimatedMascot(
+                        animationState = MascotAnimationState.READING,
+                        equippedCosmetics = equippedCosmetics,
+                        motionQuality = motionQuality,
+                        size = 42.dp,
+                        listenToReactionBus = true,
+                        modifier = Modifier.testTag("review_mascot_buddy")
+                    )
+                }
+            }
 
             when {
                 state.isLoading -> {

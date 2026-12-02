@@ -400,7 +400,7 @@
   "shop_badge_theme": "UI Theme",
 
   "wardrobe_title": "ห้องแต่งตัวมาสคอต",
-  "wardrobe_room_hint": "แตะตู้เสื้อผ้า ชั้นวาง กระจก หรือน้องไก่",
+  "wardrobe_room_hint": "แตะตู้เสื้อผ้า ชั้นวาง กระจก หรือน้องนกฮูก",
   "wardrobe_hotspot_outfits": "ตู้เสื้อผ้า",
   "wardrobe_hotspot_accessories": "ชั้นเครื่องประดับ",
   "wardrobe_hotspot_mirror_zoom": "ส่องกระจก",
@@ -495,51 +495,6 @@
   "diagnostics_export_json": "ส่งออก JSON",
   "diagnostics_copied_banner": "คัดลอกรายงานกราฟิก JSON แล้ว",
   "diagnostics_exported_banner": "ส่งออกไฟล์รายงานกราฟิก JSON แล้ว",
-  "diagnostics_powervr_unverified": "การทดสอบบนเครื่อง PowerVR จริง: ยังไม่ยืนยันบนเครื่องจริง (ใช้กฎตามความสามารถ GPU)",
-
-  "updates_status_error": "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์อัปเดตได้ในขณะนี้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่",
-  "updates_package_not_ready": "ยังไม่มีไฟล์แพ็กเสริมอัปโหลดบนเซิร์ฟเวอร์",
-
-  "nav_play": "โหมดเล่น",
-  "splash_status_loading": "กำลังเตรียมน้องไก่คู่ใจ...",
-  "splash_status_ready": "พร้อมออกเดินทางแล้ว!",
-  "splash_tagline": "เรียนรู้คำศัพท์ภาษาอังกฤษอย่างสนุกทุกวัน",
-
-  "welcome_overview_words": "คลังคำ 5,000+ คำ",
-  "welcome_overview_sentences": "ประโยคตัวอย่าง 10,000+",
-  "welcome_course_overview": "เส้นทาง A1–C2 พร้อมคำแปลไทย สัทศาสตร์ IPA และแฟลชการ์ดทบทวนจำระยะยาว",
-
-  "journey_section_unit": "ช่วงที่ {sec} • บทที่ {unit}",
-  "journey_start_pill": "เริ่ม",
-  "journey_guidebook_title": "คู่มือประจำบท",
-  "journey_guidebook_keywords": "คำศัพท์สำคัญในบทนี้",
-  "journey_node_start_cta": "เริ่มบทเรียน",
-  "journey_node_practice_again_cta": "ฝึกซ้ำอีกครั้ง",
-  "journey_chest_claim_cta": "เปิดหีบสมบัติ (+{coins} เหรียญ, +{xp} XP)",
-  "journey_chest_claimed_label": "เปิดหีบสมบัติแล้ว",
-  "journey_jump_current_desc": "เลื่อนไปยังด่านปัจจุบัน",
-
-  "play_hub_title": "โหมดฝึกฝนและเล่น",
-  "play_hub_subtitle": "เลือกโหมดการฝึกที่ต้องการหรือปรับแต่งรอบเล่นเองได้ทันที",
-
-  "quiz_check_cta": "ตรวจคำตอบ",
-  "quiz_continue_cta": "ไปต่อ",
-  "quiz_skip_cta": "ข้าม",
-
-  "progress_streak_hero_title": "สถิติวันต่อเนื่อง",
-  "progress_monthly_badges_title": "เหรียญประจำเดือน",
-  "progress_monthly_badges_sub": "สะสมครบ 600 XP หรือ 12 บทเรียนในแต่ละเดือนเพื่อปลดล็อก",
-  "progress_monthly_badge_unlocked": "ปลดล็อกแล้ว",
-  "progress_monthly_badge_target": "{xp}/{target} XP",
-  "progress_achievements_list_tag": "คลังรางวัลความสำเร็จ",
-
-  "profile_wardrobe_cta": "แต่งตัวน้องไก่",
-  "profile_overview_title": "ภาพรวมสถิติ",
-  "profile_stat_total_xp": "XP รวม",
-  "profile_stat_best_streak": "สถิติสูงสุด",
-  "profile_stat_words": "คำที่จำได้",
-  "profile_stat_achievements": "ความสำเร็จ",
-  "profile_hub_learning_group": "แต่งตัวและภารกิจ",
-  "profile_hub_system_group": "เนื้อหาและการตั้งค่า"
+  "diagnostics_powervr_unverified": "การทดสอบบนเครื่อง PowerVR จริง: ยังไม่ยืนยันบนเครื่องจริง (ใช้กฎตามความสามารถ GPU)"
 }
 

@@ -67,7 +67,8 @@ import com.example.ui.components.clay.ClayButton
 import com.example.ui.components.clay.ClayButtonStyle
 import com.example.ui.components.clay.ClayDialog
 import com.example.ui.components.clay.ClayEmptyState
-import com.example.ui.components.designsystem.AppLessonTopBar
+import com.example.ui.components.clay.ClayGameHeader
+import com.example.ui.components.clay.ClayProgressBar
 import com.example.ui.i18n.appStrings
 import com.example.ui.theme.ClayTheme
 import com.example.ui.viewmodel.FlashcardsViewModel
@@ -105,20 +106,8 @@ fun FlashcardsScreen(
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            val cardProgress = if (state.cards.isNotEmpty()) {
-                ((state.currentIndex + if (state.isSessionComplete) 1 else 0).toFloat() /
-                    state.cards.size.toFloat()).coerceIn(0f, 1f)
-            } else 0f
-            AppLessonTopBar(
-                progress = cardProgress,
-                xpEarned = state.xpEarnedThisSession,
-                hasActiveConfig = state.filter.hasAnyFilter,
-                onClose = onBack,
-                onOpenConfig = { viewModel.setFilterSheetVisible(true) },
-                closeContentDescription = s.get("common_close"),
-                configTestTag = "flashcards_filter_button",
-                progressColor = c.primary,
-                trailingLabel = if (state.cards.isEmpty()) {
+            ClayGameHeader(
+                centerLabel = if (state.cards.isEmpty()) {
                     s.get("flashcards_title")
                 } else {
                     s.format(
@@ -126,8 +115,39 @@ fun FlashcardsScreen(
                         "current" to (state.currentIndex + 1),
                         "total" to state.cards.size
                     )
-                }
+                },
+                xpEarned = state.xpEarnedThisSession,
+                onClose = onBack,
+                hasActiveConfig = state.filter.hasAnyFilter,
+                onOpenConfig = { viewModel.setFilterSheetVisible(true) },
+                configTestTag = "flashcards_filter_button",
+                closeContentDescription = s.get("common_close")
             )
+
+            if (state.cards.isNotEmpty()) {
+                val progress = ((state.currentIndex + if (state.isSessionComplete) 1 else 0).toFloat() /
+                    state.cards.size.toFloat()).coerceIn(0f, 1f)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ClayProgressBar(
+                        progress = progress,
+                        height = 10.dp,
+                        fillColor = c.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    VocabloomAnimatedMascot(
+                        animationState = if (state.isSessionComplete) MascotAnimationState.CELEBRATE else MascotAnimationState.IDLE,
+                        equippedCosmetics = equippedCosmetics,
+                        motionQuality = motionQuality,
+                        size = 42.dp,
+                        listenToReactionBus = true,
+                        modifier = Modifier.testTag("flashcards_mascot_buddy")
+                    )
+                }
+            }
 
             when {
                 state.isLoading -> {
