@@ -97,7 +97,9 @@ data class DatasetManifest(
     val packageSizeBytes: Long,
     val sha256: String,
     val minimumAppVersion: String,
-    val entryCount: Int = 0
+    val entryCount: Int = 0,
+    val releaseId: String? = null,
+    val contentRevision: Long = 0L
 )
 
 data class InstalledDataset(
@@ -108,7 +110,9 @@ data class InstalledDataset(
     val installedAtMs: Long,
     val releaseNotes: List<String>,
     val entryCount: Int,
-    val isBundledStarter: Boolean
+    val isBundledStarter: Boolean,
+    val releaseId: String? = null,
+    val contentRevision: Long = 0L
 )
 
 sealed interface UpdateCheckState {

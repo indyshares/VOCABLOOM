@@ -18,7 +18,7 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Quiz
@@ -258,7 +258,7 @@ private fun emblemPaletteFor(
 
 private fun achievementIconFor(key: String): ImageVector = when (key) {
     "auto_awesome" -> Icons.Rounded.AutoAwesome
-    "menu_book" -> Icons.Rounded.MenuBook
+    "menu_book" -> Icons.AutoMirrored.Rounded.MenuBook
     "local_fire_department" -> Icons.Rounded.LocalFireDepartment
     "bolt" -> Icons.Rounded.Bolt
     "workspace_premium" -> Icons.Rounded.WorkspacePremium

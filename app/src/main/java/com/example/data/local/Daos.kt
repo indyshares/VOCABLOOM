@@ -201,6 +201,44 @@ interface PlayerProgressDao {
 
     @Query("DELETE FROM daily_activity")
     suspend fun clearAllDailyActivity()
+
+    // --- Journey Path Nodes ---
+    @Query("SELECT * FROM learning_journey_node_progress ORDER BY unitCefr ASC, nodeIndex ASC")
+    fun observeJourneyNodeProgress(): Flow<List<LearningJourneyNodeProgressEntity>>
+
+    @Query("SELECT * FROM learning_journey_node_progress ORDER BY unitCefr ASC, nodeIndex ASC")
+    suspend fun getJourneyNodeProgressOnce(): List<LearningJourneyNodeProgressEntity>
+
+    @Query("SELECT * FROM learning_journey_node_progress WHERE nodeId = :nodeId LIMIT 1")
+    suspend fun getJourneyNodeOnce(nodeId: String): LearningJourneyNodeProgressEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertJourneyNodeProgress(node: LearningJourneyNodeProgressEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertJourneyNodes(nodes: List<LearningJourneyNodeProgressEntity>)
+
+    @Query("DELETE FROM learning_journey_node_progress")
+    suspend fun clearAllJourneyNodes()
+
+    // --- Monthly Badges ---
+    @Query("SELECT * FROM monthly_badge_progress WHERE year = :year ORDER BY month ASC")
+    fun observeMonthlyBadges(year: Int): Flow<List<MonthlyBadgeProgressEntity>>
+
+    @Query("SELECT * FROM monthly_badge_progress WHERE badgeId = :badgeId LIMIT 1")
+    suspend fun getMonthlyBadgeOnce(badgeId: String): MonthlyBadgeProgressEntity?
+
+    @Query("SELECT * FROM monthly_badge_progress ORDER BY year ASC, month ASC")
+    suspend fun getMonthlyBadgesOnce(): List<MonthlyBadgeProgressEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertMonthlyBadge(badge: MonthlyBadgeProgressEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertMonthlyBadges(badges: List<MonthlyBadgeProgressEntity>)
+
+    @Query("DELETE FROM monthly_badge_progress")
+    suspend fun clearAllMonthlyBadges()
 }
 
 @Dao

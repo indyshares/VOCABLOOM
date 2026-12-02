@@ -44,7 +44,9 @@ data class PronunciationUiState(
 
 class PronunciationViewModel(
     private val container: AppContainer,
-    private val useCustomFilter: Boolean = false
+    private val useCustomFilter: Boolean = false,
+    private val initialCefr: String? = null,
+    private val journeyNodeId: String? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PronunciationUiState())
@@ -63,12 +65,17 @@ class PronunciationViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     private var allEntries: List<WordEntry> = emptyList()
+    private var journeyRecorded: Boolean = false
 
     init {
-        val initialFilter = if (useCustomFilter) {
-            container.customPlayFilter.value
-        } else {
-            SessionFilter(sessionSize = 40)
+        val initialFilter = when {
+            useCustomFilter -> container.customPlayFilter.value
+            !initialCefr.isNullOrBlank() -> SessionFilter(
+                cefrLevel = initialCefr,
+                cefrLevels = setOf(initialCefr),
+                sessionSize = 40
+            )
+            else -> SessionFilter(sessionSize = 40)
         }
         _uiState.update { it.copy(activeFilter = initialFilter) }
 
@@ -290,6 +297,10 @@ class PronunciationViewModel(
             if (isNewPractice) {
                 container.gamificationRepository.recordPronunciationPractice(entry.id)
             }
+            if (!journeyRecorded && !journeyNodeId.isNullOrBlank()) {
+                journeyRecorded = true
+                container.gamificationRepository.recordJourneyNodeCompletion(journeyNodeId, 100)
+            }
         }
         container.pronunciationPlayer.stop()
         container.speechRecognizer.resetState()
@@ -319,10 +330,12 @@ class PronunciationViewModel(
 
     class Factory(
         private val container: AppContainer,
-        private val useCustomFilter: Boolean = false
+        private val useCustomFilter: Boolean = false,
+        private val initialCefr: String? = null,
+        private val journeyNodeId: String? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            PronunciationViewModel(container, useCustomFilter) as T
+            PronunciationViewModel(container, useCustomFilter, initialCefr, journeyNodeId) as T
     }
 }

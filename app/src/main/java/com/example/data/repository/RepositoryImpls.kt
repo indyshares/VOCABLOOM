@@ -15,6 +15,8 @@ import com.example.data.local.DatasetDao
 import com.example.data.local.DatasetPackageJsonParser
 import com.example.data.local.FavoriteEntity
 import com.example.data.local.InstalledDatasetEntity
+import com.example.data.local.LearningJourneyNodeProgressEntity
+import com.example.data.local.MonthlyBadgeProgressEntity
 import com.example.data.local.PlayerProfileEntity
 import com.example.data.local.PlayerProgressDao
 import com.example.data.local.ProgressEventEntity
@@ -51,6 +53,8 @@ import com.example.domain.model.DailyRewardStatus
 import com.example.domain.model.DatasetManifest
 import com.example.domain.model.ExampleSentence
 import com.example.domain.model.InstalledDataset
+import com.example.domain.model.JourneyNodeStatus
+import com.example.domain.model.JourneyNodeType
 import com.example.domain.model.Meaning
 import com.example.domain.model.PartOfSpeech
 import com.example.domain.model.PersonalStats
@@ -80,8 +84,6 @@ import com.example.domain.repository.SettingsRepository
 import com.example.domain.repository.VocabularyRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -91,6 +93,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
@@ -515,79 +519,131 @@ class GamificationRepositoryImpl(
         GamificationEngine.buildAchievementsList(map, metrics)
     }
 
-    override fun observePersonalStats(): Flow<PersonalStats> = combine(
-        vocabularyDao.observeAllActiveWordEntries(),
-        collectionDao.observeFavorites(),
-        progressDao.observeRecentDailyActivity(),
-        progressDao.observeRecentProgressEvents()
-    ) { entries, favorites, activities, events ->
-        val now = System.currentTimeMillis()
-        val learnedCount = entries.count { it.reviewState != null }
-        val dueCount = entries.count { it.reviewState != null && it.reviewState.dueAtMs <= now }
-        val totalReviews = entries.sumOf { (it.reviewState?.repetitions ?: 0) + (it.reviewState?.lapses ?: 0) }
-        val quizCorrect = activities.sumOf { it.quizCorrect }
-        val quizTotal = activities.sumOf { it.quizTotal }
-        val accuracy = if (quizTotal > 0) ((quizCorrect * 100) / quizTotal) else 0
+    override fun observePersonalStats(): Flow<PersonalStats> {
+        val currentYear = runCatching { LocalDate.parse(todayIso()).year }.getOrDefault(LocalDate.now().year)
+        val coreStatsFlow = combine(
+            vocabularyDao.observeAllActiveWordEntries(),
+            collectionDao.observeFavorites(),
+            progressDao.observeRecentDailyActivity(),
+            progressDao.observeRecentProgressEvents()
+        ) { entries, favorites, activities, events ->
+            arrayOf(entries, favorites, activities, events)
+        }
+        return combine(
+            coreStatsFlow,
+            progressDao.observeJourneyNodeProgress(),
+            progressDao.observeMonthlyBadges(currentYear)
+        ) { core, journeyRows, badgeRows ->
+            @Suppress("UNCHECKED_CAST")
+            val entries = core[0] as List<WordEntryWithRelations>
+            @Suppress("UNCHECKED_CAST")
+            val favorites = core[1] as List<FavoriteEntity>
+            @Suppress("UNCHECKED_CAST")
+            val activities = core[2] as List<DailyActivityEntity>
+            @Suppress("UNCHECKED_CAST")
+            val events = core[3] as List<ProgressEventEntity>
 
-        val cefrLevels = listOf("A1", "A2", "B1", "B2", "C1", "C2")
-        val cefrMap = cefrLevels.associateWith { level ->
-            val matching = entries.filter { we ->
-                we.classifications.any {
-                    it.scheme == "cefr" &&
-                        it.verificationStatus == "verified" &&
-                        it.value.equals(level, ignoreCase = true)
+            val now = System.currentTimeMillis()
+            val learnedCount = entries.count { it.reviewState != null }
+            val dueCount = entries.count { it.reviewState != null && it.reviewState.dueAtMs <= now }
+            val totalReviews = entries.sumOf { (it.reviewState?.repetitions ?: 0) + (it.reviewState?.lapses ?: 0) }
+            val quizCorrect = activities.sumOf { it.quizCorrect }
+            val quizTotal = activities.sumOf { it.quizTotal }
+            val accuracy = if (quizTotal > 0) ((quizCorrect * 100) / quizTotal) else 0
+
+            val cefrLevels = listOf("A1", "A2", "B1", "B2", "C1", "C2")
+            val cefrMap = cefrLevels.associateWith { level ->
+                val matching = entries.filter { we ->
+                    we.classifications.any {
+                        it.scheme == "cefr" &&
+                            it.verificationStatus == "verified" &&
+                            it.value.equals(level, ignoreCase = true)
+                    }
                 }
+                val learnedInLevel = matching.count { it.reviewState != null }
+                learnedInLevel to matching.size
             }
-            val learnedInLevel = matching.count { it.reviewState != null }
-            learnedInLevel to matching.size
-        }
 
-        val today = LocalDate.now()
-        val todayIsoStr = today.toString()
-        val actMap = activities.associateBy { it.activityDate }
-        val last7 = (6 downTo 0).map { offset ->
-            val d = today.minusDays(offset.toLong()).toString()
-            val found = actMap[d]
-            DailyActivity(
-                activityDate = d,
-                studyDurationMs = found?.studyDurationMs ?: 0L,
-                entriesReviewed = found?.entriesReviewed ?: 0,
-                quizCorrect = found?.quizCorrect ?: 0,
-                quizTotal = found?.quizTotal ?: 0,
-                xpEarned = found?.xpEarned ?: 0
+            val today = LocalDate.parse(todayIso())
+            val todayIsoStr = today.toString()
+            val actMap = activities.associateBy { it.activityDate }
+            val last7 = (6 downTo 0).map { offset ->
+                val d = today.minusDays(offset.toLong()).toString()
+                val found = actMap[d]
+                DailyActivity(
+                    activityDate = d,
+                    studyDurationMs = found?.studyDurationMs ?: 0L,
+                    entriesReviewed = found?.entriesReviewed ?: 0,
+                    quizCorrect = found?.quizCorrect ?: 0,
+                    quizTotal = found?.quizTotal ?: 0,
+                    xpEarned = found?.xpEarned ?: 0
+                )
+            }
+
+            val recentEvents = events.mapNotNull { e ->
+                val type = ProgressEventType.entries.firstOrNull { it.name == e.eventType } ?: return@mapNotNull null
+                ProgressEvent(
+                    id = e.id,
+                    eventType = type,
+                    xpDelta = e.xpDelta,
+                    wordEntryId = e.wordEntryId,
+                    createdAtMs = e.createdAtMs
+                )
+            }
+
+            val journeys = GamificationEngine.buildLearningJourneyRealms(
+                cefrBreakdown = cefrMap,
+                overallQuizAccuracyPercent = accuracy
+            )
+            val storedNodeMap = journeyRows.associate { row ->
+                row.nodeId to GamificationEngine.StoredJourneyNodeProgress(
+                    nodeId = row.nodeId,
+                    status = row.status,
+                    starsEarned = row.starsEarned,
+                    bestScorePercent = row.bestScorePercent,
+                    completionsCount = row.completionsCount,
+                    chestClaimed = row.chestClaimed
+                )
+            }
+            val journeyUnits = GamificationEngine.buildJourneyUnits(
+                cefrBreakdown = cefrMap,
+                storedProgress = storedNodeMap
+            )
+            val storedBadgeMap = badgeRows.associate { b ->
+                b.badgeId to GamificationEngine.StoredMonthlyBadge(
+                    badgeId = b.badgeId,
+                    year = b.year,
+                    month = b.month,
+                    xpProgress = b.xpProgress,
+                    xpTarget = b.xpTarget,
+                    lessonsCompleted = b.lessonsCompleted,
+                    lessonsTarget = b.lessonsTarget,
+                    isUnlocked = b.isUnlocked,
+                    unlockedAtMs = b.unlockedAtMs
+                )
+            }
+            val monthlyBadges = GamificationEngine.buildMonthlyBadges(
+                year = currentYear,
+                storedBadges = storedBadgeMap
+            )
+
+            PersonalStats(
+                totalWordsInstalled = entries.size,
+                learnedWordsCount = learnedCount,
+                dueReviewsCount = dueCount,
+                favoritesCount = favorites.size,
+                totalReviewsCompleted = totalReviews,
+                quizAccuracyPercent = accuracy,
+                cefrBreakdown = cefrMap,
+                recentSevenDays = last7,
+                recentXpHistory = recentEvents,
+                activeDates = activities.filter { it.xpEarned > 0 || it.entriesReviewed > 0 }.map { it.activityDate }.toSet(),
+                journeys = journeys,
+                todayLearnedCount = actMap[todayIsoStr]?.entriesReviewed ?: 0,
+                journeyUnits = journeyUnits,
+                monthlyBadges = monthlyBadges
             )
         }
-
-        val recentEvents = events.mapNotNull { e ->
-            val type = ProgressEventType.entries.firstOrNull { it.name == e.eventType } ?: return@mapNotNull null
-            ProgressEvent(
-                id = e.id,
-                eventType = type,
-                xpDelta = e.xpDelta,
-                wordEntryId = e.wordEntryId,
-                createdAtMs = e.createdAtMs
-            )
-        }
-
-        val journeys = GamificationEngine.buildLearningJourneyRealms(
-            cefrBreakdown = cefrMap,
-            overallQuizAccuracyPercent = accuracy
-        )
-
-        PersonalStats(
-            totalWordsInstalled = entries.size,
-            learnedWordsCount = learnedCount,
-            dueReviewsCount = dueCount,
-            favoritesCount = favorites.size,
-            totalReviewsCompleted = totalReviews,
-            quizAccuracyPercent = accuracy,
-            cefrBreakdown = cefrMap,
-            recentSevenDays = last7,
-            recentXpHistory = recentEvents,
-            activeDates = activities.filter { it.xpEarned > 0 || it.entriesReviewed > 0 }.map { it.activityDate }.toSet(),
-            journeys = journeys,
-            todayLearnedCount = actMap[todayIsoStr]?.entriesReviewed ?: 0
-        )
     }
 
     override suspend fun recordFlashcardPick(wordEntryId: String) {
@@ -872,6 +928,153 @@ class GamificationRepositoryImpl(
         return awardedXp to awardedCoins
     }
 
+    override suspend fun recordJourneyNodeCompletion(nodeId: String, scorePercent: Int): Pair<Int, Int> {
+        val now = System.currentTimeMillis()
+        val orderedIds = GamificationEngine.orderedJourneyNodeIds()
+        val idx = orderedIds.indexOf(nodeId)
+        val clampedScore = scorePercent.coerceIn(0, 100)
+        val stars = when {
+            clampedScore >= 90 -> 3
+            clampedScore >= 70 -> 2
+            else -> 1
+        }
+        val status = if (stars == 3) JourneyNodeStatus.MASTERED else JourneyNodeStatus.COMPLETED
+        val unitCefr = nodeId.substringBefore("_").uppercase()
+        var xpAward = 25
+        var coinAward = 15
+
+        db.withTransaction {
+            val existing = progressDao.getJourneyNodeOnce(nodeId)
+            val isFirstClear = existing == null || existing.completionsCount == 0
+            if (!isFirstClear) {
+                xpAward = 10
+                coinAward = 5
+            }
+            val updated = LearningJourneyNodeProgressEntity(
+                nodeId = nodeId,
+                unitCefr = existing?.unitCefr ?: unitCefr,
+                nodeIndex = existing?.nodeIndex ?: (idx.coerceAtLeast(0) % 6),
+                status = if (existing?.status == JourneyNodeStatus.MASTERED.name) {
+                    JourneyNodeStatus.MASTERED.name
+                } else {
+                    status.name
+                },
+                starsEarned = maxOf(existing?.starsEarned ?: 0, stars),
+                bestScorePercent = maxOf(existing?.bestScorePercent ?: 0, clampedScore),
+                completionsCount = (existing?.completionsCount ?: 0) + 1,
+                chestClaimed = existing?.chestClaimed ?: false,
+                updatedAtMs = now
+            )
+            progressDao.upsertJourneyNodeProgress(updated)
+
+            if (idx >= 0 && idx + 1 < orderedIds.size) {
+                val nextId = orderedIds[idx + 1]
+                val nextExisting = progressDao.getJourneyNodeOnce(nextId)
+                if (nextExisting == null || nextExisting.status == JourneyNodeStatus.LOCKED.name) {
+                    val nextUnit = nextId.substringBefore("_").uppercase()
+                    progressDao.upsertJourneyNodeProgress(
+                        LearningJourneyNodeProgressEntity(
+                            nodeId = nextId,
+                            unitCefr = nextUnit,
+                            nodeIndex = (idx + 1) % 6,
+                            status = JourneyNodeStatus.AVAILABLE.name,
+                            updatedAtMs = now
+                        )
+                    )
+                }
+            }
+
+            rewardValidator.recordBonusOrSpendEvent(
+                eventId = "node_${nodeId}_${now}",
+                eventType = "JOURNEY_NODE",
+                activityType = "JOURNEY_NODE",
+                sourceId = nodeId,
+                xpDelta = xpAward,
+                coinDelta = coinAward,
+                reason = "ผ่านด่าน $unitCefr ($clampedScore%)"
+            )
+        }
+
+        awardProgress(
+            eventType = ProgressEventType.QUIZ_COMPLETE,
+            xpDelta = xpAward,
+            coinsDelta = coinAward,
+            wordEntryId = null,
+            activityMetricKey = null,
+            lessonIncrement = 1
+        )
+        return xpAward to coinAward
+    }
+
+    override suspend fun claimJourneyChest(nodeId: String): Pair<Int, Int> {
+        val now = System.currentTimeMillis()
+        val orderedIds = GamificationEngine.orderedJourneyNodeIds()
+        val idx = orderedIds.indexOf(nodeId)
+        val unitCefr = nodeId.substringBefore("_").uppercase()
+        val unitIdx = listOf("A1", "A2", "B1", "B2", "C1", "C2").indexOf(unitCefr).coerceAtLeast(0)
+        val chestCoins = 40 + unitIdx * 15
+        val chestXp = 35 + unitIdx * 10
+        var claimedNow = false
+
+        db.withTransaction {
+            val existing = progressDao.getJourneyNodeOnce(nodeId)
+            val alreadyLedger = db.economyAndCosmeticDao().hasLedgerEvent("chest_$nodeId")
+            if (existing?.chestClaimed == true || alreadyLedger) {
+                return@withTransaction
+            }
+            claimedNow = true
+            progressDao.upsertJourneyNodeProgress(
+                LearningJourneyNodeProgressEntity(
+                    nodeId = nodeId,
+                    unitCefr = unitCefr,
+                    nodeIndex = existing?.nodeIndex ?: 3,
+                    status = JourneyNodeStatus.COMPLETED.name,
+                    starsEarned = 3,
+                    bestScorePercent = 100,
+                    completionsCount = (existing?.completionsCount ?: 0) + 1,
+                    chestClaimed = true,
+                    updatedAtMs = now
+                )
+            )
+            if (idx >= 0 && idx + 1 < orderedIds.size) {
+                val nextId = orderedIds[idx + 1]
+                val nextExisting = progressDao.getJourneyNodeOnce(nextId)
+                if (nextExisting == null || nextExisting.status == JourneyNodeStatus.LOCKED.name) {
+                    progressDao.upsertJourneyNodeProgress(
+                        LearningJourneyNodeProgressEntity(
+                            nodeId = nextId,
+                            unitCefr = nextId.substringBefore("_").uppercase(),
+                            nodeIndex = (idx + 1) % 6,
+                            status = JourneyNodeStatus.AVAILABLE.name,
+                            updatedAtMs = now
+                        )
+                    )
+                }
+            }
+            rewardValidator.recordBonusOrSpendEvent(
+                eventId = "chest_$nodeId",
+                eventType = "JOURNEY_CHEST",
+                activityType = "JOURNEY_CHEST",
+                sourceId = nodeId,
+                xpDelta = chestXp,
+                coinDelta = chestCoins,
+                reason = "เปิดหีบสมบัติประจำบท $unitCefr"
+            )
+        }
+
+        if (claimedNow) {
+            awardProgress(
+                eventType = ProgressEventType.DAILY_REWARD,
+                xpDelta = chestXp,
+                coinsDelta = chestCoins,
+                wordEntryId = null,
+                activityMetricKey = null
+            )
+            return chestXp to chestCoins
+        }
+        return 0 to 0
+    }
+
     private fun computeAchievementMetrics(
         profile: PlayerProfile,
         entries: List<WordEntryWithRelations>,
@@ -958,10 +1161,18 @@ class GamificationRepositoryImpl(
         reviewedDelta: Int = 0,
         quizCorrectDelta: Int = 0,
         quizTotalDelta: Int = 0,
-        durationDeltaMs: Long = 0L
+        durationDeltaMs: Long = 0L,
+        lessonIncrement: Int = 0
     ) {
         val now = System.currentTimeMillis()
         val today = todayIso()
+        val bangkokLocal = runCatching { LocalDate.parse(today) }.getOrDefault(LocalDate.now())
+        val monthBadgeId = "%04d-%02d".format(bangkokLocal.year, bangkokLocal.monthValue)
+        val effectiveLessonInc = when {
+            lessonIncrement > 0 -> lessonIncrement
+            eventType == ProgressEventType.QUIZ_COMPLETE || eventType == ProgressEventType.SOUND_ACADEMY_LESSON -> 1
+            else -> 0
+        }
 
         db.withTransaction {
             val currentProfile = progressDao.getProfileOnce() ?: PlayerProfileEntity(
@@ -1025,6 +1236,28 @@ class GamificationRepositoryImpl(
                     xpEarned = existingDaily.xpEarned + xpDelta
                 )
             )
+
+            if (xpDelta > 0 || effectiveLessonInc > 0) {
+                val existingBadge = progressDao.getMonthlyBadgeOnce(monthBadgeId)
+                    ?: MonthlyBadgeProgressEntity(
+                        badgeId = monthBadgeId,
+                        year = bangkokLocal.year,
+                        month = bangkokLocal.monthValue
+                    )
+                val nextXp = existingBadge.xpProgress + xpDelta.coerceAtLeast(0)
+                val nextLessons = existingBadge.lessonsCompleted + effectiveLessonInc
+                val nowUnlocked = existingBadge.isUnlocked ||
+                    nextXp >= existingBadge.xpTarget ||
+                    nextLessons >= existingBadge.lessonsTarget
+                progressDao.upsertMonthlyBadge(
+                    existingBadge.copy(
+                        xpProgress = nextXp,
+                        lessonsCompleted = nextLessons,
+                        isUnlocked = nowUnlocked,
+                        unlockedAtMs = existingBadge.unlockedAtMs ?: if (nowUnlocked) now else null
+                    )
+                )
+            }
 
             if (activityMetricKey != null) {
                 val quests = ensureTodayQuests(today)
@@ -1150,12 +1383,7 @@ class DatasetRepositoryImpl(
     private val settingsStore: SettingsDataStore? = null
 ) : DatasetRepository {
 
-    companion object {
-        // Process-wide guard: Application.onCreate(), MainViewModel and UI flows may all
-        // call ensureStarterDatasetInstalled() during the same cold start. Two concurrent
-        // Room opens of the same file are what produced SQLITE_CANTOPEN in tests.
-        private val starterInstallMutex = Mutex()
-    }
+    private val installMutex = Mutex()
 
     private val _updateState = MutableStateFlow<UpdateCheckState>(UpdateCheckState.Idle)
     override val updateState: StateFlow<UpdateCheckState> = _updateState.asStateFlow()
@@ -1177,42 +1405,48 @@ class DatasetRepositoryImpl(
                     installedAtMs = it.installedAtMs,
                     releaseNotes = it.releaseNotesJoined.split("\n").filter { line -> line.isNotBlank() },
                     entryCount = it.entryCount,
-                    isBundledStarter = it.isBundledStarter
+                    isBundledStarter = it.isBundledStarter,
+                    releaseId = it.releaseId,
+                    contentRevision = it.contentRevision
                 )
             }
         }
 
-    override suspend fun ensureStarterDatasetInstalled() = starterInstallMutex.withLock {
-        val targetVersion = "2.1.0"
-        val targetChecksum = "bundled-starter-v2.1-bilingual-th"
-        val existing = datasetDao.getInstalledDatasetOnce()
-        val activeCount = vocabularyDao.getActiveEntryCount()
-        val needsStarterUpgrade = existing != null &&
-            existing.isBundledStarter &&
-            existing.checksumSha256 != targetChecksum
-        if (existing != null && activeCount > 0 && !needsStarterUpgrade) return
+    override suspend fun ensureStarterDatasetInstalled() = withContext(Dispatchers.IO) {
+        installMutex.withLock {
+            val targetVersion = "2.1.0"
+            val targetChecksum = "bundled-starter-v2.1-bilingual-th"
+            val existing = datasetDao.getInstalledDatasetOnce()
+            val activeCount = vocabularyDao.getActiveEntryCount()
+            val needsStarterUpgrade = existing != null &&
+                existing.isBundledStarter &&
+                existing.checksumSha256 != targetChecksum
+            if (existing != null && activeCount > 0 && !needsStarterUpgrade) return@withLock
 
-        val bundle = StarterVocabularyData.buildStarterBundle(context)
-        db.withTransaction {
-            vocabularyDao.activateDatasetPackage(
-                entries = bundle.entries,
-                meanings = bundle.meanings,
-                examples = bundle.examples,
-                pronunciations = bundle.pronunciations,
-                classifications = bundle.classifications,
-                installedDataset = InstalledDatasetEntity(
-                    id = "active",
-                    version = targetVersion,
-                    schemaVersion = 2,
-                    checksumSha256 = targetChecksum,
-                    packageSizeBytes = 0L,
-                    installedAtMs = System.currentTimeMillis(),
-                    releaseNotesJoined = "100% Thai-bilingual vocabulary across CEFR A1–C2 and 15 study wordbooks",
-                    entryCount = bundle.entries.size,
-                    isBundledStarter = true
-                ),
-                datasetDao = datasetDao
-            )
+            val bundle = StarterVocabularyData.buildStarterBundle(context)
+            db.withTransaction {
+                vocabularyDao.activateDatasetPackage(
+                    entries = bundle.entries,
+                    meanings = bundle.meanings,
+                    examples = bundle.examples,
+                    pronunciations = bundle.pronunciations,
+                    classifications = bundle.classifications,
+                    installedDataset = InstalledDatasetEntity(
+                        id = "active",
+                        version = targetVersion,
+                        schemaVersion = 2,
+                        checksumSha256 = targetChecksum,
+                        packageSizeBytes = 0L,
+                        installedAtMs = System.currentTimeMillis(),
+                        releaseNotesJoined = "100% Thai-bilingual vocabulary across CEFR A1–C2 and 15 study wordbooks",
+                        entryCount = bundle.entries.size,
+                        isBundledStarter = true,
+                        releaseId = null,
+                        contentRevision = 0L
+                    ),
+                    datasetDao = datasetDao
+                )
+            }
         }
     }
 
@@ -1220,6 +1454,36 @@ class DatasetRepositoryImpl(
         if (!isNetworkAvailable || hasCheckedOnAppLaunch) return
         hasCheckedOnAppLaunch = true
         checkForUpdates()
+    }
+
+    companion object {
+        fun isRemoteDatasetUpdateAvailable(
+            installed: InstalledDatasetEntity?,
+            manifest: DatasetManifest,
+            remoteCount: Int,
+            activeCount: Int
+        ): Boolean {
+            if (installed == null) return true
+            val effectiveRemoteCount = maxOf(remoteCount, manifest.entryCount)
+            // Prevent accidental downgrade when server revision is strictly older
+            if (manifest.contentRevision > 0L && installed.contentRevision > 0L) {
+                if (manifest.contentRevision < installed.contentRevision) {
+                    return false
+                }
+                if (manifest.contentRevision > installed.contentRevision) {
+                    return true
+                }
+            }
+            if (!manifest.releaseId.isNullOrBlank() && installed.releaseId != manifest.releaseId) {
+                if (installed.releaseId.isNullOrBlank()) return true
+                // Only treat distinct releaseId as update if revision isn't lower
+                return manifest.contentRevision >= installed.contentRevision
+            }
+            if (manifest.contentRevision == 0L && DatasetValidator.isNewerVersion(manifest.datasetVersion, installed.version)) {
+                return true
+            }
+            return effectiveRemoteCount > activeCount
+        }
     }
 
     override suspend fun checkForUpdates(): UpdateCheckState {
@@ -1230,7 +1494,10 @@ class DatasetRepositoryImpl(
 
         if (!remoteService.isConfigured()) {
             _hasUpdateAvailable.value = false
-            val state = UpdateCheckState.UpToDate(installedVer, activeCount)
+            val state = UpdateCheckState.Error(
+                message = "ยังไม่ได้ตั้งค่าเซิร์ฟเวอร์อัปเดต (กำลังใช้คลังคำศัพท์ในเครื่อง $activeCount คำ)",
+                isOfflineOrUnconfigured = true
+            )
             _updateState.value = state
             return state
         }
@@ -1239,42 +1506,30 @@ class DatasetRepositoryImpl(
         val remoteCountResult = remoteService.fetchPublishedWordEntryCount()
         val remoteCount = remoteCountResult.getOrNull() ?: 0
 
-        if (manifestResult.isFailure && remoteCountResult.isFailure) {
-            // Do not show update button when offline/unreachable; keep clean offline state
+        val manifest = manifestResult.getOrElse { err ->
             _hasUpdateAvailable.value = false
-            val err = manifestResult.exceptionOrNull() ?: remoteCountResult.exceptionOrNull()
             val state = UpdateCheckState.Error(
-                message = err?.message ?: "Unable to connect to the update server right now.",
+                message = "ตรวจสอบเซิร์ฟเวอร์ไม่สำเร็จ: ${err.message ?: "Unable to reach update server"}",
                 isOfflineOrUnconfigured = true
             )
             _updateState.value = state
             return state
         }
 
-        val manifest = manifestResult.getOrNull() ?: DatasetManifest(
-            datasetVersion = installedVer,
-            schemaVersion = 2,
-            publishedAt = "",
-            releaseNotes = listOf("Latest vocabulary pack update"),
-            packagePath = "live-rest",
-            packageSizeBytes = 0L,
-            sha256 = "cloud-live-$remoteCount",
-            minimumAppVersion = "1.0.0",
-            entryCount = remoteCount
+        val effectiveRemoteCount = maxOf(remoteCount, manifest.entryCount)
+        val hasUpdate = isRemoteDatasetUpdateAvailable(
+            installed = installedEntity,
+            manifest = manifest,
+            remoteCount = remoteCount,
+            activeCount = activeCount
         )
 
-        val effectiveRemoteCount = maxOf(remoteCount, manifest.entryCount)
-        val hasNewerVersion = DatasetValidator.isNewerVersion(manifest.datasetVersion, installedVer)
-        val hasAdditionalRows = effectiveRemoteCount > activeCount
-
-        val nextState = if (hasNewerVersion || hasAdditionalRows) {
+        val nextState = if (hasUpdate) {
             _hasUpdateAvailable.value = true
-            val appVer = getAppVersionName()
-            val (compatible, compatError) = DatasetValidator.isAppCompatible(manifest, appVer)
             UpdateCheckState.UpdateAvailable(
                 manifest = manifest,
-                isCompatible = compatible,
-                compatibilityMessage = compatError,
+                isCompatible = true,
+                compatibilityMessage = null,
                 remoteEntryCount = effectiveRemoteCount
             )
         } else {
@@ -1288,26 +1543,23 @@ class DatasetRepositoryImpl(
 
     override suspend fun syncFromLiveTables() {
         val currentInstalled = datasetDao.getInstalledDatasetOnce()
-        val currentRevision = (currentInstalled?.schemaVersion ?: 1) + 1
         val remoteManifest = remoteService.fetchPublishedManifest().getOrNull()
-        val targetVersion = remoteManifest?.datasetVersion ?: currentInstalled?.version ?: "2.2.0"
+        if (remoteManifest == null) {
+            _updateState.value = UpdateCheckState.Error(
+                "ไม่สามารถอ่านข้อมูลเวอร์ชันจากเซิร์ฟเวอร์ได้ กรุณาลองใหม่"
+            )
+            return
+        }
+        val targetVersion = remoteManifest.datasetVersion
+        val targetRevision = maxOf(remoteManifest.contentRevision, (currentInstalled?.contentRevision ?: 0L) + 1L)
+        val schemaVer = remoteManifest.schemaVersion.coerceAtLeast(1)
 
-        val dummyManifest = DatasetManifest(
-            datasetVersion = targetVersion,
-            schemaVersion = 2,
-            publishedAt = remoteManifest?.publishedAt ?: "",
-            releaseNotes = listOf("Full vocabulary dataset saved to device"),
-            packagePath = "live-rest",
-            packageSizeBytes = 0L,
-            sha256 = "cloud-live-dataset",
-            minimumAppVersion = "1.0.0"
-        )
         try {
-            _updateState.value = UpdateCheckState.Downloading(dummyManifest, 5)
+            _updateState.value = UpdateCheckState.Downloading(remoteManifest, 5)
             val bundleResult = remoteService.fetchLiveBundleFromTables(
-                datasetRevision = currentRevision,
+                datasetRevision = schemaVer,
                 onProgress = { pct ->
-                    _updateState.value = UpdateCheckState.Downloading(dummyManifest, pct)
+                    _updateState.value = UpdateCheckState.Downloading(remoteManifest, pct)
                 }
             )
             val bundle = bundleResult.getOrElse { err ->
@@ -1322,7 +1574,7 @@ class DatasetRepositoryImpl(
                 )
                 return
             }
-            _updateState.value = UpdateCheckState.Installing(dummyManifest)
+            _updateState.value = UpdateCheckState.Installing(remoteManifest)
             val savedBytes = persistDatasetSnapshotToDeviceStorage(bundle, targetVersion)
             db.withTransaction {
                 vocabularyDao.activateDatasetPackage(
@@ -1334,13 +1586,16 @@ class DatasetRepositoryImpl(
                     installedDataset = InstalledDatasetEntity(
                         id = "active",
                         version = targetVersion,
-                        schemaVersion = 2,
-                        checksumSha256 = "device-dataset-${bundle.entries.size}",
+                        schemaVersion = schemaVer,
+                        checksumSha256 = remoteManifest.sha256.ifBlank { "device-dataset-${bundle.entries.size}" },
                         packageSizeBytes = savedBytes,
                         installedAtMs = System.currentTimeMillis(),
-                        releaseNotesJoined = "Downloaded ${bundle.entries.size} entries to device",
+                        releaseNotesJoined = remoteManifest.releaseNotes.joinToString("\n")
+                            .ifBlank { "Downloaded ${bundle.entries.size} entries to device" },
                         entryCount = bundle.entries.size,
-                        isBundledStarter = false
+                        isBundledStarter = false,
+                        releaseId = remoteManifest.releaseId,
+                        contentRevision = targetRevision
                     ),
                     datasetDao = datasetDao
                 )
@@ -1382,12 +1637,14 @@ class DatasetRepositoryImpl(
                     _updateState.value = UpdateCheckState.Downloading(manifest, pct)
                 }
             )
-            val currentRevision = (datasetDao.getInstalledDatasetOnce()?.schemaVersion ?: 1) + 1
+            val currentInstalled = datasetDao.getInstalledDatasetOnce()
+            val schemaVer = manifest.schemaVersion.coerceAtLeast(1)
+            val nextContentRevision = maxOf(manifest.contentRevision, (currentInstalled?.contentRevision ?: 0L) + 1L)
             val bundle: com.example.data.local.DatasetPackageBundle
             if (downloadResult.isFailure) {
                 // Fallback to direct table sync if Storage archive isn't uploaded yet
                 val liveResult = remoteService.fetchLiveBundleFromTables(
-                    datasetRevision = currentRevision,
+                    datasetRevision = schemaVer,
                     onProgress = { pct ->
                         _updateState.value = UpdateCheckState.Downloading(manifest, pct)
                     }
@@ -1415,7 +1672,7 @@ class DatasetRepositoryImpl(
                 }
                 _updateState.value = UpdateCheckState.Installing(manifest)
                 val jsonPayload = extractDatasetJson(stagingFile)
-                bundle = DatasetPackageJsonParser.parse(jsonPayload, currentRevision)
+                bundle = DatasetPackageJsonParser.parse(jsonPayload, schemaVer)
             }
 
             if (bundle.entries.isEmpty()) {
@@ -1427,7 +1684,7 @@ class DatasetRepositoryImpl(
 
             val savedBytes = persistDatasetSnapshotToDeviceStorage(bundle, manifest.datasetVersion)
             db.withTransaction {
-                val prevVersion = datasetDao.getInstalledDatasetOnce()?.version ?: "2.1.0"
+                val prevVersion = currentInstalled?.version ?: "2.1.0"
                 vocabularyDao.activateDatasetPackage(
                     entries = bundle.entries,
                     meanings = bundle.meanings,
@@ -1437,13 +1694,15 @@ class DatasetRepositoryImpl(
                     installedDataset = InstalledDatasetEntity(
                         id = "active",
                         version = manifest.datasetVersion,
-                        schemaVersion = manifest.schemaVersion,
+                        schemaVersion = schemaVer,
                         checksumSha256 = manifest.sha256,
                         packageSizeBytes = if (savedBytes > 0L) savedBytes else manifest.packageSizeBytes,
                         installedAtMs = System.currentTimeMillis(),
                         releaseNotesJoined = manifest.releaseNotes.joinToString("\n"),
                         entryCount = bundle.entries.size,
-                        isBundledStarter = false
+                        isBundledStarter = false,
+                        releaseId = manifest.releaseId,
+                        contentRevision = nextContentRevision
                     ),
                     datasetDao = datasetDao
                 )
@@ -1692,6 +1951,8 @@ class BackupRepositoryImpl(
             val claimedRewards = economyDao.getClaimedLevelRewardsOnce()
             val rewardLedger = economyDao.getAllLedgerOnce()
             val missionHistory = economyDao.getRecentMissionsOnce()
+            val journeyNodes = progressDao.getJourneyNodeProgressOnce()
+            val monthlyBadges = progressDao.getMonthlyBadgesOnce()
 
             val json = BackupJsonSerializer.serialize(
                 appVersion = appVersion,
@@ -1710,7 +1971,9 @@ class BackupRepositoryImpl(
                 equippedCosmetics = equippedCosmetics,
                 claimedLevelRewards = claimedRewards,
                 rewardLedger = rewardLedger,
-                missionHistory = missionHistory
+                missionHistory = missionHistory,
+                journeyNodes = journeyNodes,
+                monthlyBadges = monthlyBadges
             )
 
             context.contentResolver.openOutputStream(destination)?.use { out ->
@@ -1770,6 +2033,8 @@ class BackupRepositoryImpl(
                     progressDao.clearAllAchievements()
                     progressDao.clearAllQuests()
                     progressDao.clearAllDailyActivity()
+                    progressDao.clearAllJourneyNodes()
+                    progressDao.clearAllMonthlyBadges()
                     economyDao.clearOwnedCosmetics()
                     economyDao.clearEquippedCosmetics()
                     economyDao.clearClaimedLevelRewards()
@@ -1802,6 +2067,8 @@ class BackupRepositoryImpl(
                 progressDao.unlockAchievements(parsed.achievements)
                 progressDao.upsertQuests(parsed.quests)
                 progressDao.upsertDailyActivities(parsed.dailyActivities)
+                if (parsed.journeyNodes.isNotEmpty()) progressDao.upsertJourneyNodes(parsed.journeyNodes)
+                if (parsed.monthlyBadges.isNotEmpty()) progressDao.upsertMonthlyBadges(parsed.monthlyBadges)
                 if (parsed.ownedCosmetics.isNotEmpty()) economyDao.upsertOwnedCosmetics(parsed.ownedCosmetics)
                 if (parsed.equippedCosmetics.isNotEmpty()) economyDao.upsertEquippedCosmetics(parsed.equippedCosmetics)
                 parsed.claimedLevelRewards.forEach { economyDao.insertClaimedLevelReward(it) }

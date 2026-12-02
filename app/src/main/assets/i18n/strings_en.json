@@ -495,6 +495,51 @@
   "diagnostics_export_json": "Export JSON",
   "diagnostics_copied_banner": "Graphics diagnostics JSON copied to clipboard.",
   "diagnostics_exported_banner": "Graphics diagnostics JSON exported.",
-  "diagnostics_powervr_unverified": "PowerVR physical-device verification: UNVERIFIED (capability rules active)"
+  "diagnostics_powervr_unverified": "PowerVR physical-device verification: UNVERIFIED (capability rules active)",
+
+  "updates_status_error": "Could not reach the content server right now. Check your connection and tap Retry.",
+  "updates_package_not_ready": "Optional pack not uploaded to server yet",
+
+  "nav_play": "Play",
+  "splash_status_loading": "Preparing your Chicken buddy...",
+  "splash_status_ready": "Ready to bloom!",
+  "splash_tagline": "Grow your English, one word at a time",
+
+  "welcome_overview_words": "5,000+ words",
+  "welcome_overview_sentences": "10,000+ examples",
+  "welcome_course_overview": "A1 to C2 guided path with Thai translations, IPA studio, and SRS flashcards",
+
+  "journey_section_unit": "Section {sec} • Unit {unit}",
+  "journey_start_pill": "START",
+  "journey_guidebook_title": "Unit Guidebook",
+  "journey_guidebook_keywords": "Key vocabulary in this unit",
+  "journey_node_start_cta": "Start Lesson",
+  "journey_node_practice_again_cta": "Practice Again",
+  "journey_chest_claim_cta": "Open Treasure Chest (+{coins} Coins, +{xp} XP)",
+  "journey_chest_claimed_label": "Chest Claimed",
+  "journey_jump_current_desc": "Jump to current lesson",
+
+  "play_hub_title": "Play & Practice",
+  "play_hub_subtitle": "Pick any training arena or build a custom session",
+
+  "quiz_check_cta": "Check",
+  "quiz_continue_cta": "Continue",
+  "quiz_skip_cta": "Skip",
+
+  "progress_streak_hero_title": "Day Streak",
+  "progress_monthly_badges_title": "Monthly Badges",
+  "progress_monthly_badges_sub": "Earn 600 XP or 12 lessons each month to unlock",
+  "progress_monthly_badge_unlocked": "Unlocked",
+  "progress_monthly_badge_target": "{xp}/{target} XP",
+  "progress_achievements_list_tag": "Achievements Explorer",
+
+  "profile_wardrobe_cta": "Customize Chicken",
+  "profile_overview_title": "Overview",
+  "profile_stat_total_xp": "Total XP",
+  "profile_stat_best_streak": "Best Streak",
+  "profile_stat_words": "Words Learned",
+  "profile_stat_achievements": "Achievements",
+  "profile_hub_learning_group": "Dress-Up & Quests",
+  "profile_hub_system_group": "Content & Settings"
 }
 

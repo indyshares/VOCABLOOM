@@ -40,7 +40,9 @@ data class ReviewUiState(
 
 class ReviewViewModel(
     private val container: AppContainer,
-    private val useCustomFilter: Boolean = false
+    private val useCustomFilter: Boolean = false,
+    private val initialCefr: String? = null,
+    private val journeyNodeId: String? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReviewUiState())
@@ -60,10 +62,13 @@ class ReviewViewModel(
             _uiState.update { it.copy(isLoading = true) }
             val settings = container.settingsRepository.settings.first()
             allDueCards = container.reviewRepository.observeDueReviews(System.currentTimeMillis()).first()
-            val initialFilter = if (useCustomFilter) {
-                container.customPlayFilter.value
-            } else {
-                _uiState.value.activeFilter
+            val initialFilter = when {
+                useCustomFilter -> container.customPlayFilter.value
+                !initialCefr.isNullOrBlank() && !_uiState.value.activeFilter.hasAnyFilter -> SessionFilter(
+                    cefrLevel = initialCefr,
+                    cefrLevels = setOf(initialCefr)
+                )
+                else -> _uiState.value.activeFilter
             }
             val filtered = filterDueCards(allDueCards, initialFilter)
             _uiState.update {
@@ -232,6 +237,11 @@ class ReviewViewModel(
             _uiState.update { state ->
                 val nextIdx = state.currentIndex + 1
                 val caughtUp = nextIdx >= state.dueCards.size
+                if (caughtUp && !journeyNodeId.isNullOrBlank()) {
+                    viewModelScope.launch {
+                        container.gamificationRepository.recordJourneyNodeCompletion(journeyNodeId, 100)
+                    }
+                }
                 MascotReactionBus.emit(
                     state = when {
                         caughtUp -> MascotAnimationState.CELEBRATE
@@ -253,10 +263,12 @@ class ReviewViewModel(
 
     class Factory(
         private val container: AppContainer,
-        private val useCustomFilter: Boolean = false
+        private val useCustomFilter: Boolean = false,
+        private val initialCefr: String? = null,
+        private val journeyNodeId: String? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            ReviewViewModel(container, useCustomFilter) as T
+            ReviewViewModel(container, useCustomFilter, initialCefr, journeyNodeId) as T
     }
 }

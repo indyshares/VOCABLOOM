@@ -34,9 +34,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         UserSoundProgressEntity::class,
         UserSoundAttemptEntity::class,
         UserSoundAchievementEntity::class,
-        SoundContentVersionEntity::class
+        SoundContentVersionEntity::class,
+        LearningJourneyNodeProgressEntity::class,
+        MonthlyBadgeProgressEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -295,6 +297,54 @@ abstract class AppDatabase : RoomDatabase() {
                         PRIMARY KEY(`packageId`)
                     )
                     """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `installed_dataset` ADD COLUMN `releaseId` TEXT")
+                db.execSQL("ALTER TABLE `installed_dataset` ADD COLUMN `contentRevision` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `installed_source_packages` ADD COLUMN `releaseSeq` INTEGER NOT NULL DEFAULT 0")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `learning_journey_node_progress` (
+                        `nodeId` TEXT NOT NULL,
+                        `unitCefr` TEXT NOT NULL,
+                        `nodeIndex` INTEGER NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `starsEarned` INTEGER NOT NULL DEFAULT 0,
+                        `bestScorePercent` INTEGER NOT NULL DEFAULT 0,
+                        `completionsCount` INTEGER NOT NULL DEFAULT 0,
+                        `chestClaimed` INTEGER NOT NULL DEFAULT 0,
+                        `updatedAtMs` INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`nodeId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_learning_journey_node_progress_unitCefr` ON `learning_journey_node_progress` (`unitCefr`)"
+                )
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `monthly_badge_progress` (
+                        `badgeId` TEXT NOT NULL,
+                        `year` INTEGER NOT NULL,
+                        `month` INTEGER NOT NULL,
+                        `xpProgress` INTEGER NOT NULL DEFAULT 0,
+                        `xpTarget` INTEGER NOT NULL DEFAULT 600,
+                        `lessonsCompleted` INTEGER NOT NULL DEFAULT 0,
+                        `lessonsTarget` INTEGER NOT NULL DEFAULT 12,
+                        `isUnlocked` INTEGER NOT NULL DEFAULT 0,
+                        `unlockedAtMs` INTEGER,
+                        PRIMARY KEY(`badgeId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_monthly_badge_progress_year` ON `monthly_badge_progress` (`year`)"
                 )
             }
         }

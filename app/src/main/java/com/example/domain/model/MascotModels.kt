@@ -31,6 +31,8 @@ enum class CharacterAnchorId(val key: String, val parentBone: String) {
     FOREHEAD_ANCHOR("forehead_anchor", "head_bone"),
     HEAD_ANCHOR("head_anchor", "head_bone"),
     LEAF_ANCHOR("leaf_anchor", "leaf_sprout_bone"),
+    BOTTOM_ANCHOR("bottom_anchor", "torso_bone"),
+    FOOTWEAR_ANCHOR("footwear_anchor", "root_bone"),
     EMOTE_ANCHOR("emote_anchor", "head_bone");
 
     companion object {
@@ -47,6 +49,8 @@ enum class CharacterLayerId(val zOrder: Int) {
     BACK_ACCESSORY(30),
     WINGS_BASE(40),
     BODY_BASE(50),
+    FOOTWEAR(52),
+    BOTTOM_GARMENT(55),
     OUTFIT_BODY(60),
     BODY_ACCESSORY(70),
     ARMS_BASE(80),

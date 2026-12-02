@@ -89,6 +89,8 @@ enum class EquipmentSlot(
     val isMascotWearable: Boolean = false
 ) {
     OUTFIT("ชุดหลัก", "Outfit", true),
+    BOTTOM("กางเกง / เอี๊ยม", "Bottom", true),
+    FOOTWEAR("รองเท้า", "Footwear", true),
     HEADWEAR("หมวก", "Headwear", true),
     FACE("ใบหน้า / แว่น", "Face", true),
     NECK("คอ / ผ้าพันคอ", "Neck", true),
