@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.BuildConfig
 import com.example.domain.model.Accent
 import com.example.domain.model.AmbientSoundId
 import com.example.domain.model.AppLanguage
@@ -105,9 +106,9 @@ fun SettingsScreen(
     }
 
     val appVersion = try {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "2.2.0"
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: BuildConfig.VERSION_NAME
     } catch (_: Exception) {
-        "2.2.0"
+        BuildConfig.VERSION_NAME
     }
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {

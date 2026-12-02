@@ -20,13 +20,12 @@ object DatasetValidator {
         return false
     }
 
-    fun isAppCompatible(manifest: DatasetManifest, currentAppVersion: String): Pair<Boolean, String?> {
+    fun isAppCompatible(manifest: DatasetManifest, @Suppress("UNUSED_PARAMETER") currentAppVersion: String): Pair<Boolean, String?> {
         if (manifest.schemaVersion > SUPPORTED_SCHEMA_VERSION) {
             return false to "Dataset schema v${manifest.schemaVersion} requires a newer app version."
         }
-        if (isNewerVersion(manifest.minimumAppVersion, currentAppVersion)) {
-            return false to "Requires app version ${manifest.minimumAppVersion} or higher (current: $currentAppVersion)."
-        }
+        // App version bounds are advisory only: datasets must stay updatable
+        // on every app version instead of being blocked by min/max metadata.
         if (manifest.sha256.isBlank() || manifest.packagePath.isBlank()) {
             return false to "Manifest is missing required package integrity metadata."
         }

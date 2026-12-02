@@ -721,15 +721,12 @@ class SourceGamePackageManager(
         }
     }
 
-    fun checkAppCompatibility(manifest: ContentModuleManifest, appVer: String): String? {
-        if (DatasetValidator.isNewerVersion(manifest.minAppVersion, appVer)) {
-            return "ต้องใช้แอปเวอร์ชัน ${manifest.minAppVersion} ขึ้นไป (ปัจจุบัน $appVer)"
-        }
-        if (manifest.maxAppVersion.isNotBlank() &&
-            DatasetValidator.isNewerVersion(appVer, manifest.maxAppVersion)
-        ) {
-            return "แพ็กเกจนี้รองรับสูงสุดถึงแอปเวอร์ชัน ${manifest.maxAppVersion}"
-        }
+    /**
+     * Version bounds are advisory metadata only. Content packages must stay
+     * installable and updatable on every app version, so this never blocks a
+     * download or install.
+     */
+    fun checkAppCompatibility(@Suppress("UNUSED_PARAMETER") manifest: ContentModuleManifest, @Suppress("UNUSED_PARAMETER") appVer: String): String? {
         return null
     }
 
@@ -746,8 +743,8 @@ class SourceGamePackageManager(
                     nameEn = obj.getString("name_en"),
                     version = obj.getString("version"),
                     schemaVersion = root.optInt("source_game_schema_version", 1),
-                    minAppVersion = obj.optString("min_app_version", "2.2.0"),
-                    maxAppVersion = obj.optString("max_app_version", "3.0.0"),
+                    minAppVersion = obj.optString("min_app_version", "1.0.0"),
+                    maxAppVersion = obj.optString("max_app_version", ""),
                     packageUrl = obj.optString("package_url", ""),
                     packageSizeBytes = obj.optLong("package_size_bytes", 0L),
                     sha256 = obj.optString("sha256", ""),

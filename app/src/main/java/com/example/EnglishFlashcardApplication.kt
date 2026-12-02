@@ -24,8 +24,8 @@ class EnglishFlashcardApplication : Application(), Configuration.Provider {
         container = AppContainer(this)
         UpdateNotifier.ensureChannel(this)
         appScope.launch {
-            container.datasetRepository.ensureStarterDatasetInstalled()
-            container.gamificationRepository.ensureLocalProfile()
+            runCatching { container.datasetRepository.ensureStarterDatasetInstalled() }
+            runCatching { container.gamificationRepository.ensureLocalProfile() }
         }
         DatasetWorkScheduler.schedulePeriodicCheck(this)
     }

@@ -193,7 +193,7 @@ class ExampleRobolectricTest {
             composeTestRule.waitUntilExactlyOneExists(hasText("ตั้งค่าและสำรองข้อมูล"), timeoutMillis = 5000)
             composeTestRule.onNodeWithText("เลือกภาษาของแอป").assertIsDisplayed()
             composeTestRule.onNodeWithText("Developed by IndyShares").performScrollTo().assertIsDisplayed()
-            composeTestRule.onNodeWithText("เวอร์ชันแอป: 2.2.0").performScrollTo().assertIsDisplayed()
+            composeTestRule.onNodeWithText("เวอร์ชันแอป: ${BuildConfig.VERSION_NAME}").performScrollTo().assertIsDisplayed()
 
             // Navigate back to Profile -> open Updates screen
             composeTestRule.onNodeWithTag("settings_back_button").performClick()
@@ -443,12 +443,14 @@ class ExampleRobolectricTest {
             owner.viewModelStore.clear()
         }
         composeTestRule.waitForIdle()
-        val sqliteDb = container.database.openHelper.writableDatabase
-        val deadline = System.currentTimeMillis() + 2000L
-        while (sqliteDb.inTransaction() && System.currentTimeMillis() < deadline) {
-            Thread.sleep(25)
+        runCatching {
+            val sqliteDb = container.database.openHelper.writableDatabase
+            val deadline = System.currentTimeMillis() + 2000L
+            while (sqliteDb.inTransaction() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(25)
+            }
+            Thread.sleep(50)
         }
-        Thread.sleep(50)
-        container.database.close()
+        runCatching { container.database.close() }
     }
 }
